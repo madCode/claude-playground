@@ -170,7 +170,7 @@ object Progression {
     private const val BIG_JUMP = 1.2
 
     /** One leg from two (trap 10): well under the two-legged weight. */
-    private const val ONE_LEG = 0.6
+    private const val ONE_LEG = Estimated.ONE_LEG
     private const val STAGGERED = 0.8
 
     // Epley's estimate is only sound for sets of 3 to 12 reps.
@@ -388,9 +388,10 @@ object Progression {
      */
     private fun borrow(exercise: Reading.Known, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion {
         val part = exercise.parts.singleOrNull() ?: return Suggestion.NoNumber.NEW
-        val oneLeg = oneLeg(part, target, log, rules)
-        if (oneLeg is Suggestion.Weight || !rules.estimates) return oneLeg
-        return similar(exercise, part, target, log, rules) ?: oneLeg
+        // With estimates on, one leg is one of the tweaks, under the same rules as the rest
+        // (nearest version first, nothing round a twinge). Off, only the stated 0.6.
+        if (!rules.estimates) return oneLeg(part, target, log, rules)
+        return similar(exercise, part, target, log, rules) ?: Suggestion.NoNumber.NEW
     }
 
     /**
@@ -403,37 +404,65 @@ object Progression {
         // Logged in these words already, judged or not: what was held then stands, not an estimate.
         if (log.any { it.key == exercise.key || (rules.shared && it.exercise.weightKey == exercise.weightKey) }) return null
         val mine = weighing(part, rules).entries
-        fun tweaks(p: Part) = weighing(p, rules).entries.let { theirs -> (mine - theirs) + (theirs - mine) }
+        // The words that differ. The same thing in other words on each side (the back foot on a
+        // bench, or a bosu) is no difference.
+        fun tweaks(p: Part) = weighing(p, rules).entries.let { theirs ->
+            fun families(of: Set<Map.Entry<String, String>>) = of.mapNotNull { Estimated.family(it.key, it.value) }.toSet()
+            val both = families(mine) intersect families(theirs)
+            ((mine - theirs) + (theirs - mine)).filterNot { Estimated.family(it.key, it.value) in both }
+        }
         fun own(p: Part) = p.movement == part.movement
         val oneArm = part.variations["arms"] == "single"
         val near = log.filter { logged ->
             val p = logged.exercise.parts.singleOrNull() ?: return@filter false
             val tweaks = tweaks(p)
             // A row the sheet gives no weight (pulses with nothing held) has none to lend.
-            logged.judged && Sheet.wantsWeight(logged.exercise) && Estimated.kin(part.movement, p.movement) != null && (tweaks.isNotEmpty() || !own(p)) &&
-                tweaks.all { Estimated.factor(part.movement, it.key, it.value) != null } &&
-                // A version held another way, with no stated multiple across, isn't near at all:
-                // it mustn't stand in the way of one that is. Nor a stronger grip the row lacks.
-                Estimated.holds(part, Estimated.hold(p)) &&
+            logged.judged && Sheet.wantsWeight(logged.exercise) && Estimated.kin(part.movement, p.movement) != null && (weighing(p, rules) != weighing(part, rules) || !own(p)) &&
+                // Only a word this row has and that version hasn't can make it another lift
+                // (held overhead): the other way round, that version's weight is a floor.
+                (mine - weighing(p, rules).entries).all { Estimated.factor(part.movement, it.key, it.value) != null } &&
+                // A stronger grip the row lacks says too much for it.
                 (weighing(p, rules).entries - mine).none { Estimated.stronger(part.movement, it.key, it.value) } &&
-                // Two arms from one only where the arm is the limit: on a lunge it would double
-                // what the legs move, and a swing or pullover is one dumbbell in both hands.
-                (oneArm || p.variations["arms"] != "single" || Estimated.armLimited(part.movement)) &&
                 // As between shared wordings: a side at a time only where the count is known.
                 (p.variations["alternating"] == part.variations["alternating"] || logged.load.count == 2 || Sheet.rowCount(logged.exercise) != null)
         }
-        // The nearest versions; where two are as near, the lighter estimate. One of them with
-        // nothing sound to lend (it twinged, or nobody said how it was held) leaves no number:
-        // the other's would be the heavier of the two.
         // The lift's own versions first, however worded, then the same lift under another
-        // name, then a lift it only starts from: a farther one is looked at only when no
-        // nearer one is logged, so it can neither outweigh nor blank what a nearer one says.
-        val closest = near.minOfOrNull { Estimated.kinship(part.movement, it.exercise.parts.single().movement) } ?: return null
-        val candidates = near.filter { Estimated.kinship(part.movement, it.exercise.parts.single().movement) == closest }
-        val fewest = candidates.minOfOrNull { tweaks(it.exercise.parts.single()).size } ?: return null
-        val nearest = candidates.filter { tweaks(it.exercise.parts.single()).size == fewest }.map { it.exercise }.distinctBy { it.key }
-            .map { from(it, part, target, log, rules) ?: return null }
-        return nearest.minByOrNull { it.load.lb }
+        // name, then a lift it only starts from; within each, the versions with the fewest
+        // words different. The nearest that has a number to lend decides, and where two are
+        // as near, the lighter estimate. A nearer one that can't lend (its reps don't convert)
+        // is passed over, but caps what a farther one may say at the most it was ever lifted
+        // at. A version that twinged last time leaves no number from itself or from any
+        // farther one: that would be a way round the twinge. It doesn't touch what a nearer
+        // version says.
+        val sources = near.map { it.exercise }.distinctBy { it.key }
+        fun kinship(e: Reading.Known) = Estimated.kinship(part.movement, e.parts.single().movement)
+        fun twinged(e: Reading.Known) = own(e, log, rules).lastOrNull()?.outcome == Outcome.HURT
+        val ranked = sources.groupBy { kinship(it) to tweaks(it.parts.single()).size }.toSortedMap(compareBy({ it.first }, { it.second }))
+        var cap: Pair<Int, Reading.Known>? = null
+        var sore = false
+        for (level in ranked.values) {
+            // A version at least as near as the one that would lend twinged last time.
+            sore = sore || level.any(::twinged)
+            if (sore) return null
+            val lent = level.mapNotNull { from(it, part, target, log, rules) }
+                // Lighter by the dumbbell, then by how many of it, then by name: never by log order.
+                .minWithOrNull(compareBy({ it.load.lb }, { it.load.count ?: 2 }, { it.reasons.first() }))
+            if (lent != null) {
+                val (most, of) = cap ?: return lent
+                if (lent.load.lb <= most) return lent
+                return lent.copy(
+                    load = lent.load.copy(lb = Rack.atMost(most.toDouble()) ?: return null),
+                    reasons = lent.reasons + "held to what your ${Estimated.name(of)} was lifted at, the nearer version",
+                )
+            }
+            // Only a version that is this lift with nothing added (the plain one at other
+            // reps): a harder one's weight is no ceiling for the plain lift, and one held
+            // another way isn't counted in the same dumbbells.
+            level.filter { e -> (weighing(e.parts.single(), rules).entries - mine).isEmpty() && Estimated.hold(e.parts.single()) == Estimated.hold(part) }
+                .mapNotNull { e -> own(e, log, rules).maxOfOrNull { it.load.lb }?.let { it to e } }
+                .minByOrNull { it.first }?.let { if (cap == null || it.first < cap!!.first) cap = it }
+        }
+        return null
     }
 
     private fun from(source: Reading.Known, part: Part, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion.Weight? {
@@ -447,36 +476,73 @@ object Progression {
         // How the weight is held, and what that does to the number. Only ever from a session
         // that says how many dumbbells it was: a count nobody said could be either.
         val (count, hands) = when {
-            // One arm from two, or two from one: the dumbbell in each hand is the same one.
+            // One arm from two, or two from one.
             arms -> when {
-                mine != held -> return null
-                oneArm -> (if (from.load.count == 2) 1 else return null) to 1.0
-                else -> (if (from.load.count == 1) 2 else return null) to 1.0
+                // One dumbbell, in one hand or in both: the same dumbbell where the legs move
+                // it. Where the arms do, one arm takes half of what both held together.
+                mine == 1 || held == 1 -> (if (from.load.count == 1) 1 else return null) to
+                    (if (oneArm && (Estimated.armLimited(part.movement) || part.movement.pattern == "triceps")) 0.5 else 1.0)
+                // One arm from two: the dumbbell that was in each hand. Where it was one held
+                // in both, or nobody said, half of it at most: both arms had it.
+                oneArm -> 1 to (if (from.load.count == 2) 1.0 else 0.5)
+                // Two from one: the same dumbbell in each hand where an arm is the limit. Where
+                // the legs are, a pair that weighs no more than the one did.
+                // A lift that is one dumbbell by nature (a pullover) keeps the one.
+                else -> when {
+                    from.load.count != 1 -> return null
+                    Estimated.usual(part) == 1 -> 1 to 1.0
+                    else -> 2 to (if (Estimated.armLimited(part.movement)) 1.0 else 0.5)
+                }
             }
             mine == held -> from.load.count to 1.0
-            // One dumbbell in both hands from one in each, and back: a stated multiple.
-            mine == 1 -> 1 to (Estimated.inBothHands(part)?.takeIf { from.load.count == 2 } ?: return null)
-            // Only to a row that says two: a bare one could be done either way.
-            held == 1 -> 2 to (Estimated.inBothHands(part)?.takeIf { mine == 2 && from.load.count == 1 }?.let { 1 / it } ?: return null)
+            // One dumbbell in both hands from one in each: a stated multiple, or else the one.
+            // Where it wasn't a pair, or nobody said, the same dumbbell: never more than was held.
+            mine == 1 -> 1 to (if (from.load.count == 2) Estimated.inBothHands(part) ?: 1.0 else 1.0)
+            // A pair from the one held in both hands: the stated multiple back, or else a pair
+            // that weighs no more than it. A row that doesn't say how it is held takes the one.
+            held == 1 -> when {
+                from.load.count != 1 -> return null
+                mine == 2 -> 2 to (Estimated.inBothHands(part)?.let { 1 / it } ?: 0.5)
+                else -> 1 to 1.0
+            }
             // "Two dumbbells" said of one side only: the same lift, if the other was two.
             else -> (if (from.load.count == 2) 2 else return null) to 1.0
         }
+        // A kettlebell is one, whatever the dumbbell version was: the one of the pair.
+        val counted = if (Estimated.oneBell(part)) 1 else count
         // A session logged against its own words (a "two dumbbell" row done with one) lends nothing.
-        if (Sheet.rowCount(Reading.Known(listOf(part), emptySet())).let { it != null && count != null && it != count }) return null
+        if (Sheet.rowCount(Reading.Known(listOf(part), emptySet())).let { it != null && counted != null && it != counted }) return null
         // A tweak this version has and that one hasn't takes its factor. The other way round
         // the harder version's weight stands: dividing by a guess would make a heavier one.
+        // How it is held is settled above; "single arm" and "goblet" aren't discounted again.
         val added = (weighing(part, rules).entries - weighing(theirs, rules).entries)
-            .fold(1.0) { f, (axis, value) -> f * (Estimated.factor(part.movement, axis, value) ?: return null) }
+            .filterNot { (axis, value) -> axis == "arms" || (axis == "implement" && value in setOf("one dumbbell, both hands", "two dumbbells")) }
+            // The same thing in other words on that version (the back foot on a bench, or a bosu).
+            .filterNot { (axis, value) -> Estimated.family(axis, value).let { f -> f != null && theirs.variations.any { Estimated.family(it.key, it.value) == f } } }
+            .fold(1.0) { f, (axis, value) ->
+                // One leg is counted once: not again on a lift that is one-legged by nature
+                // (a lunge, a split squat) or from a version already on one leg. There a
+                // raised back foot is only the harder way of doing it.
+                val oneLegAlready = axis == "legs" && value in Estimated.oneLegWords && (theirs.oneLeg || part.movement.oneLeg)
+                f * when {
+                    oneLegAlready && value == "rear foot elevated" -> Estimated.UNMEASURED
+                    oneLegAlready -> 1.0
+                    else -> Estimated.factor(part.movement, axis, value) ?: return null
+                }
+            }
+        // That version is the easier one (a hand on the bench): without the help, lighter.
+        val unhelped = (weighing(theirs, rules).entries - weighing(part, rules).entries)
+            .fold(1.0) { f, (axis, value) -> if (Estimated.easier(axis, value)) f * Estimated.UNMEASURED else f }
         // What was held at these reps, or the conversion from other reps: never a step up, and
         // never more than that version was ever lifted at.
         val last = sessions.lastOrNull { it.anchor == target?.last }?.load?.lb
         val most = sessions.maxOfOrNull { it.load.lb } ?: return null
         val stands = minOf(from.load.lb, last ?: from.load.lb, most)
-        val factor = added * hands * (Estimated.kin(part.movement, theirs.movement) ?: return null)
+        val factor = added * unhelped * hands * (Estimated.kin(part.movement, theirs.movement) ?: return null)
         val lb = if (factor == 1.0) stands else Rack.atMost(stands * factor) ?: return null
         val said = "your ${Estimated.name(source)} stands at ${from.load.copy(lb = stands).label}"
         val why = if (factor == 1.0) "and this is a small change to it" else "and this starts at about ${"%.2f".format(java.util.Locale.ROOT, factor).trimEnd('0').trimEnd('.')} times that dumbbell"
-        return Suggestion.Weight(Load(lb, count), Change.EST, listOf("an estimate: $said, $why"))
+        return Suggestion.Weight(Load(lb, counted), Change.EST, listOf("an estimate: $said, $why"))
     }
 
     // The variations that bear on the weight: all of them, or without the shared wordings.

@@ -86,46 +86,106 @@ internal object Estimated {
 
     /**
      * What a tweak does to the weight of a lift that has it, against the same lift without:
-     * 1.0 is the same dumbbell. Null is a word that makes it another lift, with no estimate
-     * across. The reasons and what stands behind each number are in TRAINING.md, 10 to 12; a
-     * tweak that makes the lift harder with nothing measured takes the lighter guess.
+     * 1.0 is the same dumbbell. The reasons and what stands behind each number are in
+     * TRAINING.md, 10 to 12. A word with no rule of its own still leaves the same lift
+     * (madCode, 2026-11-28: "go light" is rarely wanted for the same exercise with a tweak),
+     * so it takes [UNMEASURED], the lighter guess. Null only where there are no pounds to
+     * carry across: a TRX, bodyweight, a lift held overhead that isn't otherwise.
      */
     fun factor(movement: Movement, axis: String, value: String): Double? = when (axis) {
-        // The same dumbbell in the one hand as in each of two.
-        "arms" -> 1.0.takeIf { value == "single" }
+        // The same dumbbell in the one hand as in each of two, together or in turn.
+        "arms" -> if (value in setOf("single", "reciprocating")) 1.0 else UNMEASURED
+        "alternating" -> 1.0
         "tempo" -> when (value) {
             // Faster, not heavier.
             "explosive" -> 1.0
             "slow", "eccentric", "pulse" -> 0.85
             "pause", "stick" -> 0.9
-            else -> null
+            else -> UNMEASURED
         }
         // The band pulls somewhere the dumbbell doesn't: on a squat it works the hips sideways.
         "band" -> 1.0
         "legs" -> when (value) {
             // Measured with a barbell, a wide stance lifts the same or a little less.
-            "sumo" -> 1.0.takeIf { movement.pattern in legs }
-            "b-stance" -> 0.8.takeIf { movement.pattern in legs }
-            // Off the feet, an arm lift is the same lift; a squat or a push press isn't.
-            "kneeling", "half kneeling" -> 1.0.takeIf { movement.pattern in SharedWeight.upper && movement.name !in SharedWeight.legDriven }
-            else -> null
+            "sumo" -> if (movement.pattern in legs) 1.0 else UNMEASURED
+            // The back foot down but doing less: more than one leg, less than two. On a lift
+            // the legs don't move it is only where the feet are.
+            "b-stance", "staggered" -> if (movement.pattern in oneLegged) 0.8 else 1.0
+            // One leg doing the work, as [Part.oneLeg] counts them (trap 10): about 0.6 of what
+            // two move, from whichever two-legged version is logged. On a lift the legs don't
+            // move, a split stance is where the feet are, and one leg a balance.
+            "single", "split", "rear foot elevated" -> when {
+                movement.pattern in oneLegged -> ONE_LEG
+                value == "split" -> 1.0
+                else -> UNMEASURED
+            }
+            // Off the feet, or sitting: the same lift, unless the legs move it (a squat, a push press).
+            "kneeling", "half kneeling", "seated", "standing" ->
+                if (movement.pattern !in legs && movement.pattern != "lunge" && movement.name !in SharedWeight.legDriven) 1.0 else UNMEASURED
+            else -> UNMEASURED
         }
-        "position" -> 1.0.takeIf { value in setOf("incline", "decline") && movement.pattern in pressed }
+        "position" -> when {
+            value in setOf("incline", "decline") && movement.pattern in pressed -> 1.0
+            // Held overhead, the shoulders are the limit and not the lift's own muscles: a
+            // squat's weight says nothing of an overhead squat's. On a press it is only a word.
+            value == "overhead" -> 1.0.takeIf { movement.pattern == "vertical_push" }
+            else -> UNMEASURED
+        }
         "stability" -> when (value) {
             // Lying on it costs a press less than standing on it costs anything.
             "bosu" -> if (movement.pattern in lying) 0.9 else 0.8
-            "feet on bosu" -> 1.0
-            else -> null
+            // A hand on the bench makes it easier, not harder: at least the plain lift's weight.
+            "feet on bosu", "hand on bench" -> 1.0
+            else -> UNMEASURED
         }
+        // Half the range leaves out the hard part.
+        "range" -> if (value == "half") 1.0 else UNMEASURED
         // How the handle is turned. Not a shared history: a board sets a grip beside the plain
-        // lift at its own weight. But the plain lift's weight is where a first go starts. Not
-        // "reverse": nothing was found on it, and on a press it is another lift.
-        "grip" -> 1.0.takeIf { value in setOf("close", "neutral", "hammer", "wide") }
-        // How many dumbbells, and in how many hands, is [hold]. A kettlebell or y-bell isn't
-        // here: they come in other weights than the dumbbells do, usually one in both hands.
-        "implement" -> 1.0.takeIf { value in setOf("one dumbbell, both hands", "two dumbbells") }
-        else -> null
+        // lift at its own weight. But the plain lift's weight is where a first go starts.
+        // Nothing was found on a reverse grip, so it takes the lighter guess.
+        "grip" -> if (value in setOf("close", "neutral", "hammer", "wide")) 1.0 else UNMEASURED
+        // How many dumbbells, and in how many hands, is [hold]. A kettlebell or y-bell weighs
+        // what it weighs: pounds are pounds, whatever their shape (madCode, 2026-11-28).
+        "implement" -> when (value) {
+            "one dumbbell, both hands", "two dumbbells", "dumbbell", "kettlebell", "ybell", "y-bell" -> 1.0
+            "trx", "bodyweight" -> null
+            else -> UNMEASURED
+        }
+        else -> UNMEASURED
     }
+
+    /**
+     * Words for one thing said differently, where a board has no single name for it: the back
+     * foot up on something, bench or bosu. A lift with one of them takes the weight of a lift
+     * with another as it stands.
+     */
+    fun family(axis: String, value: String): String? =
+        "rear foot raised".takeIf { value in setOf("foot on bench", "rear foot on bosu", "rear foot elevated") }
+
+    private val oneLegged = legs + setOf("lunge", "calf")
+
+    /**
+     * A word that makes the lift easier than the plain one: a hand on the bench takes the
+     * trunk's share, half the range the hard part. Its weight says too much for the lift
+     * without it, as a hammer curl's does for a curl, so that way it is discounted too.
+     */
+    fun easier(axis: String, value: String) = (axis == "stability" && value == "hand on bench") || (axis == "range" && value == "half")
+
+    /**
+     * A kettlebell or y-bell lift done with one of them, where the dumbbell version may be a
+     * pair. Not a side at a time, nor a carry: those are one in each hand.
+     */
+    fun oneBell(part: Part) = part.implement in setOf("kettlebell", "y-bell", "ybell") &&
+        part.variations["alternating"] == null && part.movement.pattern != "carry"
+
+    /** The stance words that put the work on one leg ([Part.oneLeg]), a staggered stance apart. */
+    val oneLegWords = setOf("single", "split", "rear foot elevated")
+
+    /** A harder way of doing a lift, with nothing measured: start lighter, and say it is an estimate. */
+    const val UNMEASURED = 0.8
+
+    /** What one leg moves of what two do, on a lift the legs move (TRAINING.md, 7). */
+    const val ONE_LEG = 0.6
 
     /**
      * The number of dumbbells [part] is usually done with ([Movement.usual]), for a row nobody

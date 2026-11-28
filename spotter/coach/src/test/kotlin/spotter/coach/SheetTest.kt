@@ -162,11 +162,13 @@ class SheetTest {
         assertEquals(Change.SAME, (row.suggestion as Suggestion.Weight).change)
     }
 
-    // One leg is a factor for what the legs move; a curl on one leg borrows nothing.
+    // One leg is 0.6 of what the legs move; a curl on one leg is only a balance, and starts at
+    // the lighter guess for a harder way of doing a lift: 0.8 of 15, down to the rack.
     @Test
-    fun aBalanceCurlBorrowsNothing() {
+    fun aBalanceCurlStartsALittleLighter() {
         val log = listOf(logged("8 x bicep curl", 15, listOf(8, 8, 8)))
-        assertEquals(Suggestion.NoNumber.NEW, Sheet.make(listOf("8 each x balance bicep curl"), log, identity).rows.single().suggestion)
+        val curl = Sheet.make(listOf("8 each x balance bicep curl"), log, identity).rows.single().suggestion as Suggestion.Weight
+        assertEquals(listOf(Load(12, 2), Change.EST), listOf(curl.load, curl.change))
     }
 
     // Logging finds its row by id: a row keeps it when the board gains or loses rows around it,

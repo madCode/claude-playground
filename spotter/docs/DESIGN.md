@@ -88,9 +88,9 @@ both are installed side by side.
     round of no more reps holds, as if it felt hard. A timed set
     holds its weight, since it says nothing about reps in reserve, and a timed set and a counted
     one don't convert into each other. A rep target with no reps logged says nothing. A step more than 20% heavier (12 to 15, 20 to 25) is a
-    big jump: the number holds and the heavier one is offered as a test. A new exercise borrows
-    only through a stated factor: one leg from the plain two-legged lift at 0.6; anything else
-    is "new: go light".
+    big jump: the number holds and the heavier one is offered as a test. A lift never logged in its own words
+    takes an estimate from its nearest logged version (below, "Tweaks that take an
+    estimate"); only an exercise with no logged version at all is "new: go light".
   - *Explanations:* every number carries the reasons behind it.
   - *The sheet* (`Sheet`): a class's board lines in order, under their block headings, each
     exercise row with the board's own words, what Spotter read, its reps a side (round 1 of a
@@ -200,12 +200,32 @@ what is on the board, and nothing says so.
   logged in these words takes the weight its nearest logged version last held, shown as
   "est.", with that version named in "Why this number". Never a step up that version has
   earned, never more than it was ever lifted at, and nothing from one that twinged. Where two
-  versions are as near, the lighter estimate, and none if either has nothing sound to lend. Logged once in these words, judged or not, the
-  tweaked lift has a history of its own. The tweaks, each with its reason:
+  versions are as near, the lighter estimate. One that can't lend (its reps don't convert) is
+  passed over for the next nearest, which then can't say more than the plain lift was ever
+  lifted at, where that was the one passed over. A version that twinged last time leaves no
+  number from itself or from any farther one; it doesn't touch what a nearer one says. Logged once in these words, judged or not, the
+  tweaked lift has a history of its own.
+  **The default** (madCode, 2026-11-28, after 74 of 188 unnumbered rows on the invented
+  history turned out to be a lift already logged, behind a word nobody had written a rule
+  for): a variation word with no rule of its own still leaves the same lift, and takes 0.8,
+  the lighter guess for a harder way of doing it. No estimate only where there are no pounds
+  to carry across (a TRX, bodyweight), or where the word moves the limit to other muscles
+  (a lift held overhead that isn't otherwise: a squat says nothing of an overhead squat,
+  though the overhead squat's weight is a floor for the squat).
+  The words with a rule:
   - one arm from two: the same dumbbell in the one hand as in each of two, when the session
-    it rests on was logged with two dumbbells. Two arms from one only on a lift the arm limits
-    (a press, row, curl, fly or raise, but not a push press or thruster): on a lunge it would
-    double what the legs move, and a swing or pullover is one dumbbell in both hands.
+    it rests on was logged with two; where it was one, or nobody said, half of it at most,
+    since both arms may have held it. Two arms from one: the same dumbbell in each hand on a
+    lift the arm limits (a press, row, curl, fly or raise, but not a push press or thruster);
+    elsewhere a pair that weighs no more than the one did, since on a lunge the same dumbbell
+    twice would double what the legs move; a lift that is one dumbbell by nature (a
+    pullover) keeps the one. One dumbbell in one hand or in both: the same dumbbell where the
+    legs move it, half of it in one arm where an arm is the limit.
+  - sitting, standing, kneeling or half kneeling, on a lift the legs don't move; a split or
+    staggered stance on such a lift: the same weight.
+  - the back foot up on a bench or a bosu ("foot on bench", "rear foot on bosu", "rear foot
+    elevated") is one thing in three wordings: a lift with one takes another's weight as it
+    stands, and 0.8 of the same lift with both feet down.
   - "explosive": faster, not heavier.
   - a band worn while holding a dumbbell: it pulls where the dumbbell doesn't (on a squat, the
     hips sideways; on a row, the wrists apart).
@@ -214,9 +234,16 @@ what is on the board, and nothing says so.
   - incline or decline, on a press or fly; kneeling or half kneeling, on a lift the legs don't
     move; a close, neutral, hammer or wide grip; feet on a bosu: the same weight (TRAINING.md,
     11). A hammer curl lends nothing to the plain curl: it is the stronger of the two. A
-    kettlebell or y-bell takes no estimate either way: they come in other weights.
-  - one leg from two is the stated factor above, 0.6, and a staggered stance 0.8; both show
-    "est." too.
+    kettlebell or y-bell takes the dumbbell's weight and lends its own: pounds are pounds,
+    and it is one bell where the dumbbells were a pair, except a side at a time or on a carry.
+    The easier way of doing a lift (a hand on the bench, half the range) takes the plain
+    lift's weight and lends 0.8 of its own, as a hammer curl lends nothing.
+  - one leg from two is 0.6 on a lift the legs move (single leg, split stance, rear foot
+    elevated; a calf raise too), whatever else the two-legged version says (a sumo deadlift
+    feeds a single leg one), and a staggered or b-stance 0.8. From what that version held,
+    never a step it has earned, and counted once: a lunge or a split squat is one-legged
+    already, so a split stance adds nothing to it and a raised back foot only 0.8. Two legs
+    from one take what one leg held, as a floor.
   - a lift filed under another name that is the same lift done another way (madCode,
     2026-11-24): a lunge, forward lunge, reverse lunge and walking lunge lend each other
     their weight; a lateral, curtsy or cross-back lunge starts at 0.8 of theirs and lends them
@@ -231,8 +258,10 @@ what is on the board, and nothing says so.
   dividing by a guess would make a heavier number.
   One dumbbell held in both hands, against one in each (TRAINING.md, 12): 1.5 of one of the
   pair on a squat, a lunge or a tricep extension, where it is held up; 2 on a deadlift or a
-  Romanian deadlift on two legs, where it hangs; no estimate on any other lift. Only between rows whose words say how the weight is held ("goblet", "two
-  dumbbells") or a session logged with two, never to a bare row from a goblet one.
+  Romanian deadlift on two legs, where it hangs. The multiple only from a session logged as a
+  pair; on any other lift, or where nobody said how it was held, the same dumbbell, and back
+  from one in both hands a pair that weighs no more than it. A bare row takes a goblet one's
+  dumbbell as it was held.
   The replay tool can't yet switch estimates off on their own; `Rules.estimates` is there for it.
 - **New words go to a review list.** The list (`ReviewList`) is a card
   under Progress, "Words Spotter doesn't know yet", reads the boards kept on the phone (the

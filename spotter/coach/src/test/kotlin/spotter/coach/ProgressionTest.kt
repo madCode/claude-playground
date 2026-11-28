@@ -313,8 +313,8 @@ class ProgressionTest {
         val deadlift = exercise("8 x deadlift")
         val single = exercise("8 x single leg deadlift")
         val s = weight(listOf(logged(1, 40, listOf(8, 8, 8), ex = deadlift, easy = true)), ex = single)
-        // An easy 40 suggests 45 two-legged; 0.6 of 45 is 27, so 25 on the rack.
-        assertEquals(Load(25, 2), s.load)
+        // From what was held, not the step the easy 40 earned: 0.6 of 40 is 24, so 20 on the rack.
+        assertEquals(Load(20, 2), s.load)
         assertEquals(Change.EST, s.change)
         assertTrue(s.reasons.single().contains("0.6"))
     }
@@ -398,7 +398,7 @@ class ProgressionTest {
         val hurt = twice + logged(3, 30, listOf(8, 8), ex = curl, hurt = true)
         assertEquals("it twinged last time at 2×30", weight(hurt, ex = alternating).caution)
         // Switched off, only identical exercises share.
-        assertEquals(Suggestion.NoNumber.NEW, Progression.suggest(alternating, 8..8, once, Rules(shared = false)))
+        assertEquals(Suggestion.NoNumber.NEW, Progression.suggest(alternating, 8..8, once, Rules(shared = false, estimates = false)))
 
         // Each of the words, on a lift it leaves alone.
         // Sharing a history, which an estimate from a near version isn't.
@@ -536,9 +536,10 @@ class ProgressionTest {
         val both = estimate("8 x chest press", oneArm) as Suggestion.Weight
         assertEquals(Load(20, 2), both.load)
         assertEquals("an estimate: your single arm chest press stands at 1×20, and this is a small change to it", both.reasons.single())
-        // But not when nobody said how many dumbbells the two-armed lift was: it could be one in both hands.
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x single arm chest press", listOf(logged(1, 25, listOf(8, 8), count = null))))
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x single arm chest press", listOf(logged(1, 25, listOf(8, 8), count = 1))))
+        // When nobody said how many dumbbells the two-armed lift was, or it was one, both arms
+        // may have held it: one arm starts at half of it at most.
+        assertEquals(Load(12, 1), (estimate("8 x single arm chest press", listOf(logged(1, 25, listOf(8, 8), count = null))) as Suggestion.Weight).load)
+        assertEquals(Load(12, 1), (estimate("8 x single arm chest press", listOf(logged(1, 25, listOf(8, 8), count = 1))) as Suggestion.Weight).load)
         // Each of the tweaks madCode ruled on, alone and together.
         val squat = listOf(logged(1, 30, listOf(8, 8), ex = exercise("8 x squat")))
         val row = listOf(logged(1, 20, listOf(8, 8), ex = exercise("8 x low row")))
@@ -557,17 +558,18 @@ class ProgressionTest {
         // A reason says a yes-or-no word by its name.
         val lying = estimate("8 x lying chest fly (explosive)", listOf(logged(1, 15, listOf(8, 8), ex = exercise("8 x lying chest fly")))) as Suggestion.Weight
         assertEquals("an estimate: your lying chest fly stands at 2×15, and this is a small change to it", lying.reasons.single())
-        // Two arms take one arm's dumbbell only where the arm is the limit: not on a lunge,
-        // where it would double what the legs move, nor a swing, held in both hands, nor a
-        // press the legs drive.
-        for (line in listOf("8 x reverse lunge", "8 x hip hinge swing", "8 x pullover", "8 x push press")) {
+        // Two arms take one arm's dumbbell only where the arm is the limit. On a lunge that
+        // would double what the legs move, and on a swing or a press the legs drive: there a
+        // pair that weighs no more than the one did (madCode, 2026-11-28: one hand against two
+        // is enough to start from). A pullover is one dumbbell by nature, and keeps it.
+        for ((line, load) in listOf("8 x reverse lunge" to Load(12, 2), "8 x hip hinge swing" to Load(12, 2), "8 x push press" to Load(12, 2), "8 x pullover" to Load(25, 1))) {
             val single = listOf(logged(1, 25, listOf(8, 8), ex = exercise(line.replace("8 x ", "8 x single arm ")), count = 1))
-            assertEquals(line, Suggestion.NoNumber.NEW, estimate(line, single))
+            assertEquals(line, load, (estimate(line, single) as Suggestion.Weight).load)
         }
-        // The session the number rests on must say two dumbbells: an older one in both hands,
-        // which Epley can't set beside the latest, would land in one arm.
+        // The session the number rests on was one dumbbell in both hands: it mustn't land in
+        // one arm as it is, so one arm starts at half of it.
         val mixed = listOf(logged(1, 40, listOf(15, 15), 15..15, ex = exercise("15 x deadlift"), count = 1), logged(2, 20, listOf(8, 8), ex = exercise("8 x deadlift")))
-        assertEquals(Suggestion.NoNumber.NEW, suggest(mixed, ex = exercise("15 x single arm deadlift"), target = 15..15))
+        assertEquals(Load(20, 1), (suggest(mixed, ex = exercise("15 x single arm deadlift"), target = 15..15) as Suggestion.Weight).load)
         // Converted from other reps, it is never more than that version was lifted at.
         val twelve = listOf(logged(1, 20, listOf(12, 12), 12..12))
         assertEquals(Load(20, 2), (suggest(twelve, ex = exercise("3 x chest press (explosive)"), target = 3..3) as Suggestion.Weight).load)
@@ -581,11 +583,13 @@ class ProgressionTest {
         // A row the sheet gives no weight (pulses with nothing held, which an import can still
         // have a number for) has none to lend.
         assertEquals(Suggestion.NoNumber.NEW, estimate("8 x squat", listOf(logged(1, 15, listOf(8, 8), ex = exercise("8 x squat pulses")))))
-        // Sumo is a stance for a squat or a deadlift.
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x sumo calf raise", listOf(logged(1, 30, listOf(8, 8), ex = exercise("8 x calf raise")))))
-        // A version that twinged lends nothing, nor a tweak nobody ruled on, nor another lift.
+        // Sumo is a stance for a squat or a deadlift; on anything else it is a word with no
+        // rule, and takes the lighter guess.
+        assertEquals(Load(20, 2), (estimate("8 x sumo calf raise", listOf(logged(1, 30, listOf(8, 8), ex = exercise("8 x calf raise")))) as Suggestion.Weight).load)
+        // A version that twinged lends nothing, nor another lift. A tweak nobody ruled on (a
+        // press on one leg) takes the lighter guess.
         assertEquals(Suggestion.NoNumber.NEW, estimate("8 x incline chest press", pressed + logged(3, 25, listOf(8, 8), hurt = true)))
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x single leg chest press"))
+        assertEquals(Load(20, 2), (estimate("8 x single leg chest press") as Suggestion.Weight).load)
         assertEquals(Suggestion.NoNumber.NEW, estimate("8 x chest fly"))
         // Logged once, it has a history of its own, and the plain lift's no longer speaks for it.
         val own = pressed + logged(3, 20, listOf(8, 8), ex = exercise("8 x incline chest press"))
@@ -619,13 +623,58 @@ class ProgressionTest {
         assertEquals(Load(20, 2), estimate("8 x bosu chest press (slow)", press))
         // The same weight: a grip, a decline, kneeling, another handle.
         for (line in listOf("8 x close grip chest press", "8 x decline chest press")) assertEquals(line, Load(30, 2), estimate(line, press))
-        // Not a kettlebell, which comes in other weights; nor a reverse grip, another lift on a press.
-        for (line in listOf("8 x kettlebell chest press", "8 x reverse grip chest press")) assertNull(line, estimate(line, press))
+        // A kettlebell weighs what it weighs. A word with no rule of its own, a reverse grip,
+        // takes the lighter guess: 0.8 of 30, down to the rack.
+        assertEquals(Load(30, 1), estimate("8 x kettlebell chest press", press))
+        assertEquals(Load(20, 2), estimate("8 x reverse grip chest press", press))
+        // The cases a review found too heavy. One dumbbell held in both hands is half of it in
+        // one arm. Overhead, the shoulders are the limit: no estimate from the plain lift. A
+        // hand on the bench or half the range is the easier lift, and lends less than it held.
+        assertEquals(Load(15, 1), estimate("8 x single arm shoulder press", on("8 x single dumbbell shoulder press", 30, count = 1)))
+        assertNull(estimate("8 x overhead squat", squat))
+        assertEquals(Load(30, 1), estimate("8 x single arm low row", on("8 x single arm low row hand on bench", 40, count = 1)))
+        assertEquals(Load(40, 2), estimate("8 x squat", on("8 x dumbbell half squat", 50)))
+        // One leg is 0.6 from any two-legged version, not only the plain one; a calf raise too.
+        assertEquals(Load(20, 2), estimate("8 x rear foot elevated squat", on("8 x sumo squat", 40)))
+        assertEquals(Load(20, 2), estimate("8 x single leg calf raise", on("8 x calf raise", 40)))
+        // The back foot on a bench or a bosu is one thing: the bosu version is the nearest, and
+        // decides before the plain split squat.
+        val raised = on("8 each x split squat", 25) + logged(2, 12, listOf(8, 8), ex = exercise("8 each x split squat (rear foot on bosu)"))
+        assertEquals(Load(12, 2), estimate("8 each x split squat (foot on bench)", raised))
+        // A nearer version whose reps don't convert is passed over, but a farther one can't say
+        // more than it was ever lifted at.
+        val capped = listOf(logged(1, 20, listOf(15, 15), 15..15), logged(2, 35, listOf(8, 8), ex = exercise("8 x close grip chest press")))
+        assertEquals(Load(20, 2), estimate("8 x incline chest press", capped))
+        // A twinge at reps that don't convert is still a twinge: no number from another version.
+        val sore = listOf(logged(1, 30, listOf(15, 15), 15..15, hurt = true), logged(2, 35, listOf(8, 8), ex = exercise("8 x close grip chest press")))
+        assertNull(estimate("8 x incline chest press", sore))
+        // Of two as near, the lighter in all, whichever was logged first.
+        val either = on("8 x goblet squat", 25, count = 1) + logged(2, 25, listOf(8, 8), ex = exercise("8 x two dumbbell squat"))
+        assertEquals(estimate("8 x squat", either), estimate("8 x squat", either.reversed()))
+        // What a second look found. One leg goes through the same rules as any tweak: a
+        // one-leg version that twinged isn't got round from the two-legged lift, and a nearer
+        // raised-foot version decides before the plain squat.
+        assertNull(estimate("8 x single leg squat", squat + logged(2, 10, listOf(8, 4), ex = exercise("8 x single leg squat (pause)"), hurt = true)))
+        assertEquals(Load(12, 2), estimate("8 x rear foot elevated squat", squat + logged(2, 12, listOf(8, 8), ex = exercise("8 x squat (rear foot on bosu)"))))
+        // One leg is counted once: a lunge is one-legged already, and so is a split stance.
+        assertEquals(Load(30, 2), estimate("8 x split stance reverse lunge", on("8 x reverse lunge", 30)))
+        assertEquals(Load(20, 2), estimate("8 x single leg squat", on("8 x split stance squat", 20)))
+        // A twinge on a far version doesn't blank what the plain lift says.
+        assertEquals(Load(30, 2), estimate("8 x incline chest press", press + logged(2, 15, listOf(8, 4), ex = exercise("8 x single arm bosu chest press (slow)"), count = 1, hurt = true)))
+        // Overhead blocks only the way up: an overhead squat's weight is a floor for the squat,
+        // and on a press it is only a word. An easier version takes at least the plain weight.
+        assertEquals(Load(15, 2), estimate("8 x squat", on("8 x overhead squat", 15)))
+        assertEquals(Load(30, 1), estimate("8 x single arm low row hand on bench", on("8 x single arm low row", 30, count = 1)))
+        // A harder version at other reps is no ceiling for the plain lift.
+        val harder = listOf(logged(1, 15, listOf(15, 15), 15..15, ex = exercise("15 x chest press (slow)")), logged(2, 35, listOf(8, 8), ex = exercise("8 x close grip incline chest press")))
+        assertEquals(Load(35, 2), estimate("8 x chest press", harder))
+        // Nothing to carry across from a TRX: no pounds.
+        assertNull(estimate("8 x chest press", on("8 x TRX chest press", 30)))
         // A hammer curl is the strong one: it says too much for the plain curl, but not the other way.
         assertEquals(Load(20, 2), estimate("8 x hammer curl", on("8 x bicep curl", 20)))
         assertNull(estimate("8 x bicep curl", on("8 x hammer curl", 20)))
-        // Kneeling is the same lift for the arms, not for a press the legs drive.
-        assertNull(estimate("8 x kneeling push press", on("8 x push press", 25)))
+        // Kneeling is the same lift for the arms; a press the legs drive starts lighter.
+        assertEquals(Load(20, 2), estimate("8 x kneeling push press", on("8 x push press", 25)))
         assertEquals(Load(20, 2), estimate("8 x half kneeling shoulder press", on("8 x shoulder press", 20)))
         // The easier way round, the harder version's weight stands: never divided up.
         assertEquals(Load(25, 2), estimate("8 x chest press", on("8 x bosu chest press", 25)))
@@ -655,21 +704,23 @@ class ProgressionTest {
         // And back, to a row that says two dumbbells: 30 at the chest is 20 in each hand.
         assertEquals(Load(20, 2), (estimate("8 x two dumbbell squat", on("8 x goblet squat", 30, count = 1)) as Suggestion.Weight).load)
         assertEquals(Load(20, 2), (estimate("8 x two dumbbell deadlift", on("8 x single dumbbell deadlift", 40, count = 1)) as Suggestion.Weight).load)
-        // Only from a session that says how it was held, and only where a multiple was stated.
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x goblet squat", on("8 x squat", 20, count = null)))
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x goblet squat", on("8 x squat", 40, count = 1)))
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x single dumbbell chest press", on("8 x chest press", 20)))
-        // A bare row says nothing of how it is held: no estimate from the goblet one.
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x squat", on("8 x goblet squat", 30, count = 1)))
-        // Not on one leg, where "single dumbbell" is as often one hand's.
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x single dumbbell single leg deadlift", on("8 x single leg deadlift", 20)))
+        fun load(line: String, log: List<Logged>) = (estimate(line, log) as Suggestion.Weight).load
+        // The multiple only from a session that was a pair. Where nobody said, or it was one
+        // already, and where no multiple was stated: the same dumbbell, never more than was held.
+        assertEquals(Load(20, 1), load("8 x goblet squat", on("8 x squat", 20, count = null)))
+        assertEquals(Load(40, 1), load("8 x goblet squat", on("8 x squat", 40, count = 1)))
+        assertEquals(Load(20, 1), load("8 x single dumbbell chest press", on("8 x chest press", 20)))
+        // A bare row takes the goblet one's dumbbell as it was held.
+        assertEquals(Load(30, 1), load("8 x squat", on("8 x goblet squat", 30, count = 1)))
+        // On one leg, where "single dumbbell" is as often one hand's: the same dumbbell.
+        assertEquals(Load(20, 1), load("8 x single dumbbell single leg deadlift", on("8 x single leg deadlift", 20)))
         // Of two as near, the lower dumbbell, however each was held.
         val mixed = on("8 x squat (slow)", 30) + logged(2, 35, listOf(8, 8), ex = exercise("8 x squat (pause)"), count = 1)
         assertEquals(30, (estimate("8 x squat", mixed) as Suggestion.Weight).load.lb)
         // A "two dumbbell" row logged with one lends nothing to a row that says two.
         assertEquals(Suggestion.NoNumber.NEW, estimate("8 x two dumbbell squat", on("8 x two dumbbell squat (slow)", 30, count = 1)))
-        // Twice one of the pair on a deadlift only: a good morning holds it at the chest.
-        assertEquals(Suggestion.NoNumber.NEW, estimate("8 x single dumbbell good morning", on("8 x good morning", 15)))
+        // Twice one of the pair on a deadlift only: a good morning holds it at the chest, so the one.
+        assertEquals(Load(15, 1), load("8 x single dumbbell good morning", on("8 x good morning", 15)))
         // A goblet version in the log doesn't stand in the way of a nearer plain one.
         val both = on("8 x squat", 30) + logged(2, 40, listOf(8, 8), ex = exercise("8 x sumo goblet squat"), count = 1)
         assertEquals(Load(30, 2), (estimate("8 x sumo squat", both) as Suggestion.Weight).load)
@@ -707,9 +758,12 @@ class ProgressionTest {
         val fly = exercise("8 x chest fly")
         val s = suggest(listOf(logged(1, 30, listOf(8, 8, 8))), ex = fly)
         assertEquals(Suggestion.NoNumber.NEW, s)
-        // Nor does a two-legged lift with another variation feed a one-legged one.
+        // A two-legged version in another stance does feed a one-legged one, at 0.6 (madCode,
+        // 2026-11-28: one leg against two is enough to start from).
         val log = listOf(logged(1, 40, listOf(8, 8, 8), ex = exercise("8 x sumo deadlift")))
-        assertTrue(suggest(log, ex = exercise("8 x single leg deadlift")) is Suggestion.NoNumber)
+        assertEquals(Load(20, 2), (suggest(log, ex = exercise("8 x single leg deadlift")) as Suggestion.Weight).load)
+        // And two legs from one: what one leg held, as a floor.
+        assertEquals(Load(15, 2), (suggest(listOf(logged(1, 15, listOf(8, 8, 8), ex = exercise("8 x single leg squat"))), ex = exercise("8 x squat")) as Suggestion.Weight).load)
     }
 
     @Test

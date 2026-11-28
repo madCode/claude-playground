@@ -64,9 +64,9 @@ class ReplayTest {
         val curls = listOf(row("2026-03-02", "2G", "8 x bicep curl", "15", 8), row("2026-03-05", "2G", "8 x alternating bicep curl", "15", 8)).joinToString("\n")
         val read = HistoryImport.read(curls, identity, today)
         fun second(rules: Rules) = Replay.run(read, identity, rules)[1].session.sets.single().suggestedWeight
-        assertEquals(listOf(15.0, null), listOf(second(Rules()), second(Rules(shared = false))))
+        assertEquals(listOf(15.0, null), listOf(second(Rules()), second(Rules(shared = false, estimates = false))))
         val file = tmp.newFile("curls.jsonl").apply { writeText(curls) }
-        val report = Replay.write(file, File(tmp.root, "off"), today, Rules(shared = false))
+        val report = Replay.write(file, File(tmp.root, "off"), today, Rules(shared = false, estimates = false))
         assertEquals("2 classes, 2 rows, written to ${File(tmp.root, "off")} (shared weights off)", report.lines().first())
         assertTrue("0 of them had a number" in report)
         assertTrue("1 of them had a number" in Replay.write(file, File(tmp.root, "on"), today))
@@ -83,7 +83,9 @@ class ReplayTest {
         val file = tmp.newFile("lifts.jsonl").apply { writeText(rows) }
         val counts = tmp.newFile("counts.yaml").apply { writeText("schema: dumbbell-counts/1\nmovements:\n  squat: 2\n") }
         val plain = Replay.write(file, File(tmp.root, "plain"), today)
-        assertTrue("0 of them had a number" in plain && "dumbbell counts" !in plain)
+        // Without the file the one-arm row still gets a number, the cautious half; the report
+        // just doesn't speak of counts.
+        assertTrue("dumbbell counts" !in plain)
         val ruled = Replay.write(file, File(tmp.root, "ruled"), today, countsFile = counts)
         assertTrue(ruled, "1 of them had a number" in ruled)
         assertTrue("dumbbell counts: 1 movements ruled on; 1 rows took their count from them" in ruled)

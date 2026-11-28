@@ -22,6 +22,39 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Saturday 28 November 2026
 
+### A variation word no longer means "go light"
+- **Why:** madCode at the studio door: a goblet split squat with a foot on the bench said
+  "new: go light" beside a logged split squat with the rear foot on a bosu. On the invented
+  history, 74 of the 188 weighted rows without a number were a lift already logged, behind
+  a word nobody had written a rule for. The default was "no rule, another lift"; madCode had
+  asked for the opposite on the 24th, and I had fixed cases, not the default.
+- **Shipped:** a word with no rule takes 0.8 of the nearest logged version, as an estimate.
+  Posture and stance words on a lift the legs don't move are the same weight. One leg from
+  two is 0.6 whatever else differs, and two from one takes the one-leg weight. One hand and
+  two lend each other: the same dumbbell where an arm is the limit, a pair no heavier in
+  total where the legs are, half at most where both arms may have held the one. The back
+  foot on a bench or a bosu is one thing. A kettlebell is read in pounds. Only a TRX, a band
+  alone and bodyweight carry nothing across.
+- **Review caught**, by running 1,709 corpus lines against 43 one-session logs: one dumbbell
+  held in both hands lent its full weight to one arm; "overhead" took 0.8 on a squat or a
+  carry, where the shoulders are the limit; an easier version (a hand on the bench, half
+  the range) lent its weight whole; one-leg stances took 0.8, not 0.6, from anything but the
+  plain lift; a twinge could be got round through reps that don't convert or a farther
+  version; a nearer version that couldn't lend let a heavier, farther one speak; a
+  kettlebell row inherited a pair; the result depended on log order. All fixed, each with
+  a test.
+- **Second look caught:** the older one-leg rule ran first and went round all of the above
+  (a one-leg version that twinged still got a number from the two-legged lift); 0.6 was
+  taken twice on a lunge; "overhead" blocked the safe way down as well; an easier word took
+  0.8 going the wrong way; the ceiling compared dumbbells across different holds. One leg
+  now goes through the same rules as every other tweak.
+- **Measured:** 228 of 361 weighted rows numbered on the invented history, from 173. Of the
+  55 new numbers 42 are lighter than what was then lifted, 9 the same, 4 heavier. Six
+  existing estimates changed (four lower, one higher and right, one from 50 to the 15 that
+  was lifted), because a nearer version can now lend. Still without a number
+  where the lift was logged before: 28, of which 10 are TRX rows, 7 are reps that don't
+  convert (a timed set, a single), and the rest ladders and ranges.
+
 ### A logged class keeps its sheet
 - **Why:** madCode: "Today's sheet disappears almost as soon as I fill it." Once logged and
   50 minutes past its start, the sheet moved on to the next class, and since #312 to History
