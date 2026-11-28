@@ -181,6 +181,18 @@ object Progression {
      * ladder; null when timed), from [log] in the order it was logged.
      */
     fun suggest(exercise: Reading.Known, target: IntRange?, log: List<Logged>, rules: Rules = Rules()): Suggestion {
+        val made = decide(exercise, target, log, rules) as? Suggestion.Weight ?: return decide(exercise, target, log, rules)
+        // Always a dumbbell's weight (madCode, 2026-11-28), whatever was held: a 26 lb
+        // kettlebell is read in pounds like anything else, and the number given back is the
+        // dumbbell at or under it, to pick the nearest bell from. Above the heaviest dumbbell
+        // there is none to name, so what was held stands.
+        val lb = made.load.lb
+        if (lb in Rack.dumbbells || lb > Rack.dumbbells.last()) return made
+        val nearest = Rack.atMost(lb.toDouble()) ?: return made
+        return made.copy(load = made.load.copy(lb = nearest), reasons = made.reasons + "the dumbbell at or under the $lb lb that was held")
+    }
+
+    private fun decide(exercise: Reading.Known, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion {
         // Sessions on one date keep the order they were logged in.
         val own = own(exercise, log, rules)
         if (own.isEmpty()) return borrow(exercise, target, log, rules)
@@ -508,8 +520,10 @@ object Progression {
             // "Two dumbbells" said of one side only: the same lift, if the other was two.
             else -> (if (from.load.count == 2) 2 else return null) to 1.0
         }
-        // A kettlebell is one, whatever the dumbbell version was: the one of the pair.
-        val counted = if (Estimated.oneBell(part)) 1 else count
+        // A kettlebell is one, whatever the dumbbell version was: the one of the pair. And
+        // back, to a lift usually done with a pair: two that weigh no more than the one bell.
+        val toPair = Estimated.oneBell(theirs) && !Estimated.oneBell(part) && count == 1 && Estimated.usual(part) == 2
+        val counted = if (Estimated.oneBell(part)) 1 else if (toPair) 2 else count
         // A session logged against its own words (a "two dumbbell" row done with one) lends nothing.
         if (Sheet.rowCount(Reading.Known(listOf(part), emptySet())).let { it != null && counted != null && it != counted }) return null
         // A tweak this version has and that one hasn't takes its factor. The other way round
@@ -538,7 +552,7 @@ object Progression {
         val last = sessions.lastOrNull { it.anchor == target?.last }?.load?.lb
         val most = sessions.maxOfOrNull { it.load.lb } ?: return null
         val stands = minOf(from.load.lb, last ?: from.load.lb, most)
-        val factor = added * unhelped * hands * (Estimated.kin(part.movement, theirs.movement) ?: return null)
+        val factor = added * unhelped * hands * (if (toPair) 0.5 else 1.0) * (Estimated.kin(part.movement, theirs.movement) ?: return null)
         val lb = if (factor == 1.0) stands else Rack.atMost(stands * factor) ?: return null
         val said = "your ${Estimated.name(source)} stands at ${from.load.copy(lb = stands).label}"
         val why = if (factor == 1.0) "and this is a small change to it" else "and this starts at about ${"%.2f".format(java.util.Locale.ROOT, factor).trimEnd('0').trimEnd('.')} times that dumbbell"

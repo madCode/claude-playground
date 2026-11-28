@@ -551,6 +551,32 @@ class LogScreenTest {
         compose.onNodeWithText("isn't logged yet", substring = true).assertIsDisplayed()
     }
 
+    // A kettlebell at 26, or anything the rack doesn't list: typed in pounds, logged as typed,
+    // and still there when the class is opened again. A dumbbell tapped after takes its place.
+    @Test
+    fun aWeightOffTheRackIsTyped() {
+        var saved: LogDraft? = null
+        show(today(saturday)) { _, d -> saved = d }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x deadlift"
+        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: another weight").performScrollTo().performClick()
+        // Nothing is logged until it is a weight; a slip past the limit says so and logs nothing.
+        compose.onNodeWithContentDescription("$row: weight in pounds").performScrollTo().performTextInput("999")
+        compose.onNodeWithText("That doesn't look like a weight. Up to 150 lb.").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("$row: weight in pounds").performTextReplacement("26")
+        compose.onNodeWithText("Logged: 2×26 · 8 reps").performScrollTo().assertIsDisplayed()
+        shoot("log-other-weight")
+        compose.onNodeWithContentDescription("$row: 30 pounds").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: 2×30 · 8 reps").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$row: weight in pounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription("$row: another weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: weight in pounds").performScrollTo().performTextInput("26")
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(spotter.coach.RowLog(26, 2, 8), saved!!.rows.values.single())
+    }
+
     // A weight added to a push-up: "Changed" opens the same rack, and the row is then an
     // ordinary weighted one, asked one dumbbell or two. Ticked again, it is back to nothing held.
     @Test

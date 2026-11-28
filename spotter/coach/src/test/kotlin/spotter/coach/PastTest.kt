@@ -103,7 +103,7 @@ class PastTest {
             """{"date":"2026-11-10","class":"2G","line":"8 x tricep push-up","done":true,"reps":8}""",
             """{"date":"2026-11-10","class":"2G","line":"8 x deadlift","weight":40,"reps":8,"prescribed_reps":8,"variant":{"implement":"double_dumbbell"}}""",
             """{"date":"2026-11-10","class":"2G","line":"8 x squat","skipped":true}""",
-            """{"date":"2026-11-10","class":"2G","line":"8 x kettlebell swing","weight":55,"reps":8,"hurt":true}""",
+            """{"date":"2026-11-10","class":"2G","line":"8 x kettlebell swing","weight":400,"reps":8,"hurt":true}""",
             """{"date":"2026-11-10","class":"2G","line":"8 x zorbed press","weight":20,"reps":8}""",
         ).joinToString("\n")
         val read = HistoryImport.read(file, identity, day(26), everyRow = false)
@@ -112,9 +112,9 @@ class PastTest {
         val cls = Past.classes(emptyList(), read.rows, others = read.others, identity = identity).single()
         // A row Spotter can't name keeps its own words, without the count.
         assertEquals(listOf("tricep push-up", "deadlift", "squat", "kettlebell swing", "zorbed press"), cls.rows.map { it.name })
-        assertEquals(listOf("done", "8 reps", "skipped", "twinge · not a dumbbell", "not read by Spotter"), cls.rows.map { it.detail })
+        assertEquals(listOf("done", "8 reps", "skipped", "twinge · weight not counted", "not read by Spotter"), cls.rows.map { it.detail })
         assertEquals(listOf(null, 40, null, null, null), cls.rows.map { it.logged?.load?.lb })
-        assertEquals(listOf(null, null, null, "55 lb", "20 lb"), cls.rows.map { it.apart?.held })
+        assertEquals(listOf(null, null, null, "400 lb", "20 lb"), cls.rows.map { it.apart?.held })
         assertEquals(listOf(day(10)), Past.lift(known("8 x deadlift").key, listOf(cls)).map { it.date })
         assertTrue(Past.lift(known("8 x squat").key, listOf(cls)).isEmpty())
         // A day logged on the phone hides the file's rows for it, these too.

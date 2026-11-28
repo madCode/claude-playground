@@ -22,6 +22,16 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Saturday 28 November 2026
 
+### Any weight can be typed, and the sheet still names a dumbbell
+- **Why:** madCode: "If I use a kettlebell, there's no way to input that weight." And on
+  the rules: "I don't like the idea of kettlebell rules being different... let you type the
+  weight in but always give you the recommendation in dumbbell weights".
+- **Shipped:** "Other weight" under the rack on the Log screen takes a number in pounds, up
+  to 150. The coach reads it like any weight and always gives back a dumbbell's: the one at
+  or under what was held, then the usual steps. An imported row with a whole-number weight
+  off the rack is history now, where it was left out. A dumbbell row usually done with a
+  pair takes two that weigh no more than the one kettlebell.
+
 ### A variation word no longer means "go light"
 - **Why:** madCode at the studio door: a goblet split squat with a foot on the bench said
   "new: go light" beside a logged split squat with the rear foot on a bosu. On the invented
