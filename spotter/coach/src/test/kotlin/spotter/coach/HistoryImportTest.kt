@@ -219,7 +219,9 @@ class HistoryImportTest {
             row("8 x chest press", "\"25\"", 8, 8),
             row("8 x chest press", "0", 8, 8),
             row("8 x chest press", "400", 8, 8),
-            row("8 x chest press", "0.5", 8, 8),
+            row("8 x chest press", "2", 8, 8),
+            // A "dumbbell" at 100 is a total or a slip; a kettlebell at 53 is what it weighs.
+            row("8 x chest press", "100", 8, 8, "double_dumbbell"),
             row("8 x chest press", "25", 8, 8, extra = """, "easier": true"""),
             row("8 x chest press", "25", 8, 8, date = "2026-04-02"),
             row("8 x chest press", "25", 8, 8, date = "1999-12-31"),
@@ -232,7 +234,7 @@ class HistoryImportTest {
         assertEquals(
             mapOf(
                 HistoryImport.Left.UNREADABLE to 5, HistoryImport.Left.SKIPPED to 1, HistoryImport.Left.NO_WEIGHT to 3,
-                HistoryImport.Left.OFF_RACK to 2, HistoryImport.Left.EASIER to 1,
+                HistoryImport.Left.OFF_RACK to 3, HistoryImport.Left.EASIER to 1,
                 HistoryImport.Left.BROKE_DOWN to 1, HistoryImport.Left.NOT_NAMED to 1, HistoryImport.Left.REPS_UNCLEAR to 1,
             ),
             result.left,

@@ -93,8 +93,9 @@ both are installed side by side.
     estimate"); only an exercise with no logged version at all is "new: go light".
   - *Always a dumbbell's weight.* Whatever was held, the number given back is on the
     dumbbell rack: after a 26 lb kettlebell the sheet says 25, the dumbbell at or under it,
-    and steps up or down from what was held (clean twice at 26: 30). Above the heaviest
-    dumbbell there is none to name, so what was held stands.
+    and steps up or down from what was held (clean twice at 26: 30). "As listed" on that
+    row logs the 26 again. Above the heaviest dumbbell there is none to name: what was held
+    stands, never goes up, and comes down by five pounds.
   - *Explanations:* every number carries the reasons behind it.
   - *The sheet* (`Sheet`): a class's board lines in order, under their block headings, each
     exercise row with the board's own words, what Spotter read, its reps a side (round 1 of a
@@ -389,8 +390,8 @@ reason, so the import can say what it didn't take:
   the row was filed under when an old row has no line. Not named in full: left out.
 - **The weight** is what one of them weighed, in whole pounds as written: a dumbbell's, or a
   kettlebell's 26 or 53 (madCode, 2026-11-28: pounds are pounds). A half pound is someone's
-  sum and is brought down to a dumbbell on the rack (22.5 is read as 20). Under a pound or
-  over 150: left out.
+  sum and is brought down to a dumbbell on the rack (22.5 is read as 20). Lighter than the
+  lightest dumbbell, over 150, or a row that says "dumbbell" and is heavier than any: left out.
 - **The count** is fixed by the name where it can be (a goblet squat, a single-arm press: one),
   then by the row's own hint (two dumbbells, one, a Ybell), then, in the replay tool only, by a counts
   file where one is given ([COUNTS-FORMAT.md](COUNTS-FORMAT.md): private, like the history). Last,
@@ -491,7 +492,7 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
   saved at the sheet's number, so no reps are logged that weren't seen (a range wider than seven
   counts shows its two ends; an odd total keeps the tick). On a row being changed, a count sets
   that set's reps and leaves its weight alone. "Changed": the heaviest
-  dumbbell picked from the whole rack in one tap, or "Other weight" and a number typed in pounds for anything the rack doesn't list (a kettlebell; up to 150) (narrow keys, as many across as stay wide enough to hit: two rows on most phones), one or two, and reps on a stepper. Choices and what is said of a set are the same pill, filled or tinted when on; Clear and Remove are plain words, so undoing doesn't compete with doing. Opening
+  dumbbell picked from the whole rack in one tap, or "Other weight", a whole number of pounds typed and set, for anything the rack doesn't list (a kettlebell; 3 to 150) (narrow keys, as many across as stay wide enough to hit: two rows on most phones), one or two, and reps on a stepper. Choices and what is said of a set are the same pill, filled or tinted when on; Clear and Remove are plain words, so undoing doesn't compete with doing. Opening
   "changed" logs nothing until a weight is picked, and the count comes
   from the row's words, the sheet's number or the last log. Failing those the row asks "One
   dumbbell or two?", with the lift's usual number already chosen where the list has one, and

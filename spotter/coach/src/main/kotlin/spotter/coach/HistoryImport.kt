@@ -40,7 +40,7 @@ object HistoryImport {
         SKIPPED,
         /** Bodyweight, timed with nothing held, or the weight wasn't said. */
         NO_WEIGHT,
-        /** No weight anything in a studio has: under a pound, or over [MAX_LB]. */
+        /** No weight it could have been: lighter than the lightest dumbbell, over [MAX_LB], or a "dumbbell" heavier than any. */
         OFF_RACK,
         /** An easier version was done than the one the line names, so it isn't that exercise's set. */
         EASIER,
@@ -152,7 +152,10 @@ object HistoryImport {
         // A whole number of pounds is what was held, on the dumbbell rack or not: a kettlebell
         // weighs 26 or 53 (madCode, 2026-11-28). A half pound is someone's sum: down to a
         // dumbbell that exists, never up, so 22.5 is read as 20.
-        if (weight < 1 || weight > MAX_LB) return Left.OFF_RACK
+        // Nothing lighter than the lightest dumbbell, nothing past [MAX_LB]; and a row that says
+        // it was a dumbbell can't be heavier than the heaviest: that is a total, or a slip.
+        val dumbbell = (o["variant"] as? JsonObject)?.string("implement") in setOf("dumbbell", "double_dumbbell", "single_dumbbell")
+        if (weight < Rack.dumbbells.first() || weight > MAX_LB || (dumbbell && weight > Rack.dumbbells.last())) return Left.OFF_RACK
         val lb = if (weight % 1.0 == 0.0) weight.toInt() else Rack.atMost(weight) ?: return Left.OFF_RACK
         if (o.string("breakdown") != null) return Left.BROKE_DOWN
         if (o.flag("easier")) return Left.EASIER

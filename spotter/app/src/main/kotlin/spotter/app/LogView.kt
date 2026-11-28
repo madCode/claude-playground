@@ -357,22 +357,32 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
         }
         // Something that isn't a dumbbell (a kettlebell at 26 or 53), or a dumbbell the rack
         // here doesn't list: typed, in pounds. Open by itself when that is what is logged.
-        Choice("Other weight", typing || offRack, "${row.shown}: another weight") { typing = !typing }
+        Choice("Other weight", typing || offRack, "${row.shown}: another weight") { typing = !typing || offRack }
         if (typing || offRack) {
-            OutlinedTextField(
-                value = typed,
-                onValueChange = { text ->
-                    typed = text.filter(Char::isDigit).take(3)
-                    // Logged as soon as it is a weight something could have: no button to find.
-                    typed.toIntOrNull()?.takeIf { it in 1..MAX_TYPED_LB }?.let { lb -> onChange(log?.at(lb) ?: LogDraft.picked(row, lb)) }
-                },
-                label = { Text("Weight, lb") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                modifier = Modifier.widthIn(max = 200.dp).semantics { contentDescription = "${row.shown}: weight in pounds" },
-            )
-            if (typed.toIntOrNull()?.let { it !in 1..MAX_TYPED_LB } == true) {
-                Text("That doesn't look like a weight. Up to $MAX_TYPED_LB lb.", fontSize = 14.sp, color = palette.ink, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            // Whole pounds, set with a button: logging as it is typed would log "2" on the
+            // way to "26", and again on the way back.
+            val lb = typed.toIntOrNull()?.takeIf { it in MIN_TYPED_LB..MAX_TYPED_LB }
+            fun set() { lb?.let { onChange(log?.at(it) ?: LogDraft.picked(row, it)) } }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = typed,
+                    // A point or a comma is kept so "12.5" is refused, not read as 125.
+                    onValueChange = { text -> typed = text.filter { it.isDigit() || it == '.' || it == ',' }.take(5) },
+                    label = { Text("Weight, lb") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { set() }),
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 160.dp).semantics { contentDescription = "${row.shown}: weight in pounds" },
+                )
+                Button(
+                    onClick = ::set,
+                    enabled = lb != null && lb != log?.lb,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue),
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${row.shown}: set this weight" },
+                ) { Text("Set") }
+            }
+            if (typed.isNotEmpty() && lb == null) {
+                Text("A whole number of pounds, $MIN_TYPED_LB to $MAX_TYPED_LB.", fontSize = 14.sp, color = palette.ink, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
         // Only once a weight is picked: round one starts from it, and the rest copy it.
@@ -448,6 +458,7 @@ private const val MAX_REPS = 99
 
 /** As the import takes them ([spotter.coach.HistoryImport.MAX_LB]): heavier is a slip of the thumb. */
 private const val MAX_TYPED_LB = spotter.coach.HistoryImport.MAX_LB
+private val MIN_TYPED_LB = Rack.dumbbells.first()
 
 internal fun summary(log: RowLog): String = listOfNotNull(
     if (log.held) "${log.count?.let { "$it×" } ?: ""}${log.rounds?.joinToString(" / ") ?: log.lb}" else "done",

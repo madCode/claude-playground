@@ -98,7 +98,8 @@ data class Progress(val wentUp: List<WentUp> = emptyList(), val next: List<Next>
                 }
                 when {
                     !asFirst || logged.heaviestOnly || (e.shownCount != null && logged.load.count != null && e.shownCount != logged.load.count) -> Unit
-                    logged.load.lb > shown -> heavier++
+                    // The bell the sheet's dumbbell stood for is as suggested.
+                    logged.load.lb > shown && Rack.atMost(logged.load.lb.toDouble()) != shown -> heavier++
                     logged.load.lb < shown || !done(logged) -> lighterOrShort++
                     else -> asSuggested++
                 }

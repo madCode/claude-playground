@@ -31,6 +31,12 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   or under what was held, then the usual steps. An imported row with a whole-number weight
   off the rack is history now, where it was left out. A dumbbell row usually done with a
   pair takes two that weigh no more than the one kettlebell.
+- **Review caught:** the field logged as it was typed, so "12.5" became 125 and
+  backspacing over 26 logged 2: it is set with a button now, whole pounds only. Above 50
+  every step and conversion fell to 50 (a miss at 150 said 50): steps there are five
+  pounds. "As listed" logged the dumbbell named, not the bell held, so the bell had to be
+  retyped each class and counted as "heavier than suggested". An imported "dumbbell" at
+  100 became history. Weights under the lightest dumbbell had no steps at all: refused.
 
 ### A variation word no longer means "go light"
 - **Why:** madCode at the studio door: a goblet split squat with a foot on the bench said

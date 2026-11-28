@@ -110,6 +110,11 @@ sealed interface Suggestion {
         val caution: String? = null,
         /** One more clean session at this weight and these reps goes up a dumbbell. */
         val oneMore: Boolean = false,
+        /**
+         * What the number stands for when that isn't a dumbbell's weight: [load] names the
+         * dumbbell at or under a 26 lb kettlebell, and "as listed" means the 26 again.
+         */
+        val held: Int? = null,
     ) : Suggestion
 
     /** No sound basis: [NEW], or why not. A gap beats a guess. */
@@ -189,7 +194,7 @@ object Progression {
         val lb = made.load.lb
         if (lb in Rack.dumbbells || lb > Rack.dumbbells.last()) return made
         val nearest = Rack.atMost(lb.toDouble()) ?: return made
-        return made.copy(load = made.load.copy(lb = nearest), reasons = made.reasons + "the dumbbell at or under the $lb lb that was held")
+        return made.copy(load = made.load.copy(lb = nearest), reasons = made.reasons + "the dumbbell at or under the $lb lb that was held", held = lb)
     }
 
     private fun decide(exercise: Reading.Known, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion {

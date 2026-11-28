@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
@@ -551,30 +552,40 @@ class LogScreenTest {
         compose.onNodeWithText("isn't logged yet", substring = true).assertIsDisplayed()
     }
 
-    // A kettlebell at 26, or anything the rack doesn't list: typed in pounds, logged as typed,
-    // and still there when the class is opened again. A dumbbell tapped after takes its place.
+    // A kettlebell at 26, or anything the rack doesn't list: typed in pounds and set, logged as
+    // typed. Nothing is logged on the way there or back, a half pound isn't read as 125, and a
+    // dumbbell tapped after takes its place.
     @Test
     fun aWeightOffTheRackIsTyped() {
         var saved: LogDraft? = null
         show(today(saturday)) { _, d -> saved = d }
         compose.onNodeWithText("Log this class").performClick()
         val row = "8 x deadlift"
+        val field = "$row: weight in pounds"
+        val set = "$row: set this weight"
         compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$row: another weight").performScrollTo().performClick()
-        // Nothing is logged until it is a weight; a slip past the limit says so and logs nothing.
-        compose.onNodeWithContentDescription("$row: weight in pounds").performScrollTo().performTextInput("999")
-        compose.onNodeWithText("That doesn't look like a weight. Up to 150 lb.").performScrollTo().assertIsDisplayed()
+        for (wrong in listOf("999", "12.5", "2")) {
+            compose.onNodeWithContentDescription(field).performScrollTo().performTextReplacement(wrong)
+            compose.onNodeWithText("A whole number of pounds, 3 to 150.").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithContentDescription(set).assertIsNotEnabled()
+        }
+        compose.onNodeWithContentDescription(field).performTextReplacement("26")
         compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
-        compose.onNodeWithContentDescription("$row: weight in pounds").performTextReplacement("26")
+        compose.onNodeWithContentDescription(set).performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×26 · 8 reps").performScrollTo().assertIsDisplayed()
         shoot("log-other-weight")
+        // Backspacing over it leaves what was set.
+        compose.onNodeWithContentDescription(field).performTextReplacement("2")
+        compose.onNodeWithText("Logged: 2×26 · 8 reps").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("$row: 30 pounds").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×30 · 8 reps").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithContentDescription("$row: weight in pounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription(field).assertDoesNotExist()
         compose.onNodeWithContentDescription("$row: another weight").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("$row: weight in pounds").performScrollTo().performTextInput("26")
+        compose.onNodeWithContentDescription(field).performScrollTo().performTextInput("53")
+        compose.onNodeWithContentDescription(set).performScrollTo().performClick()
         compose.onNodeWithText("Save").performScrollTo().performClick()
-        assertEquals(spotter.coach.RowLog(26, 2, 8), saved!!.rows.values.single())
+        assertEquals(spotter.coach.RowLog(53, 2, 8), saved!!.rows.values.single())
     }
 
     // A weight added to a push-up: "Changed" opens the same rack, and the row is then an

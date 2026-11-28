@@ -104,8 +104,11 @@ data class LogDraft(
          */
         fun asListed(row: SheetRow): RowLog? {
             if (bare(row)) return RowLog(RowLog.NOTHING, null, reps(row))
-            val load = (row.suggestion as? Suggestion.Weight)?.load ?: return null
-            return RowLog(load.lb, load.count ?: usual(row), reps(row))
+            val suggested = row.suggestion as? Suggestion.Weight ?: return null
+            val load = suggested.load
+            // Done as listed with the kettlebell it was listed from: that weight, not the
+            // dumbbell the sheet named in its place.
+            return RowLog(suggested.held ?: load.lb, load.count ?: usual(row), reps(row))
         }
 
         /**
