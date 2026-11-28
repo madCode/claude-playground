@@ -95,8 +95,9 @@ sealed interface Today {
         /**
          * What to show once the [kept] board has been looked for and before the fetch returns:
          * the kept one when there is one. Without one, what is [showing] stays, unless it is a
-         * class since logged: the sheet has moved on from it, so it would sit there with its
-         * log missing for as long as the fetch takes, looking as though the save was lost.
+         * class since logged: what is on screen was made before the save, so it would sit
+         * there with its log missing for as long as the fetch takes, looking as though the
+         * save was lost.
          */
         fun afterKept(showing: Today, kept: Today?, logged: Set<Pair<LocalDate, String>>): Today = when {
             kept != null -> kept

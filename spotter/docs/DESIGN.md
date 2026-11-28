@@ -389,8 +389,10 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
   marked with its date, never a blank or wrong one, and never a later day's. A class with no
   board of its own borrows the other format's, labelled (`TodaysBoard` in the coach).
 - **Which class:** the next booked class in the phone's calendar (`Booking`): today's, until
-  it is logged and over (50 minutes after its start, so rows saved mid-class don't swap the
-  sheet) or three hours after it starts (long enough to log it in the car), then tomorrow's. So the evening before a morning class shows that class once today's is logged.
+  three hours after it starts (long enough to log it in the car), then tomorrow's, so the
+  evening before a morning class shows that class. Logging it doesn't move the sheet on
+  sooner (madCode, 2026-11-28): it stays, each row saying what was logged for it, with
+  "Change the log".
   The latest class already started stays loggable for two days after the sheet has moved on:
   "… isn't logged yet · Log it" first on the screen, from that day's board as kept on the
   phone, or "Change the log for …" once it has rows. The format is in the event title ("Orange 60 Min 2G").

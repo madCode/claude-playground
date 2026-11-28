@@ -125,6 +125,21 @@ class LogScreenTest {
         assertEquals("2×45 =", next.sheet.glance(next.sheet.rows[1]))
     }
 
+    // After class the sheet stays for a while, and each row says what was done with it.
+    @Test
+    fun aLoggedClassShowsWhatWasDoneOnItsSheet() {
+        val shown = today(saturday)
+        save(shown, LogDraft()
+            .with(shown.sheet.rows[1].id, spotter.coach.RowLog(45, 2, 7, hurt = true))
+            .with(shown.sheet.rows[2].id, spotter.coach.RowLog(0, null, 8)))
+        show(today(saturday)) { _, _ -> }
+        compose.onNodeWithText("Logged: 2×45 · 7 reps · twinge").assertIsDisplayed()
+        compose.onNodeWithText("Logged: done · 8 reps").assertIsDisplayed()
+        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(2)
+        compose.onNodeWithText("Change the log (2 logged)").performScrollTo().assertIsDisplayed()
+        shoot("sheet-logged")
+    }
+
     // Logged from the other format's board before the class's own was posted: the press carries
     // over to the real board's press, and the row that isn't on it is shown, to keep or clear.
     @Test
