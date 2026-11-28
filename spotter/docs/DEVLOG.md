@@ -22,6 +22,25 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Saturday 28 November 2026
 
+### A variation word no longer means "go light"
+- **Why:** madCode at the studio door: a goblet split squat with a foot on the bench said
+  "new: go light" beside a logged split squat with the rear foot on a bosu. On the invented
+  history, 74 of the 188 weighted rows without a number were a lift already logged, behind
+  a word nobody had written a rule for. The default was "no rule, another lift"; madCode had
+  asked for the opposite on the 24th, and I had fixed cases, not the default.
+- **Shipped:** a word with no rule takes 0.8 of the nearest logged version, as an estimate.
+  Posture and stance words on a lift the legs don't move are the same weight. One leg from
+  two is 0.6 whatever else differs, and two from one takes the one-leg weight. One hand and
+  two lend each other: the same dumbbell where an arm is the limit, a pair no heavier in
+  total where the legs are, half at most where both arms may have held the one. The back
+  foot on a bench or a bosu is one thing. A kettlebell is read in pounds. Only a TRX, a band
+  alone and bodyweight carry nothing across.
+- **Measured:** 228 of 361 weighted rows numbered on the invented history, from 173. Of the
+  55 new numbers 43 are lighter than what was then lifted, 8 the same, 4 heavier. Six
+  existing estimates changed, because a nearer version can now lend. Still without a number
+  where the lift was logged before: 28, of which 10 are TRX rows, 7 are reps that don't
+  convert (a timed set, a single), and the rest ladders and ranges.
+
 ### A logged class keeps its sheet
 - **Why:** madCode: "Today's sheet disappears almost as soon as I fill it." Once logged and
   50 minutes past its start, the sheet moved on to the next class, and since #312 to History
