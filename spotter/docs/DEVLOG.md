@@ -20,6 +20,16 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Saturday 28 November 2026
+
+### A logged class keeps its sheet
+- **Why:** madCode: "Today's sheet disappears almost as soon as I fill it." Once logged and
+  50 minutes past its start, the sheet moved on to the next class, and since #312 to History
+  when none was booked.
+- **Shipped:** the sheet stays until three hours after the class began, logged or not. Each
+  row says what was logged for it ("Logged: 2×45 · 7 reps · twinge"). Then it moves on, as
+  before, and the class stays in History.
+
 ## Friday 27 November 2026
 
 ### Rows with no weight can be ticked

@@ -52,9 +52,10 @@ class TodayTest {
         assertEquals(day.plusDays(1), Booking.next(events, day.atTime(15, 1))?.date)
     }
 
-    // madCode: the evening before a morning class, the sheet is that class's once today's is logged.
+    // madCode: a class just logged keeps its sheet, filled in, until three hours after it
+    // started; the evening before a morning class, the sheet is that class's.
     @Test
-    fun aLoggedClassMovesTheSheetOn() {
+    fun aLoggedClassKeepsItsSheetForAWhile() {
         val tomorrow = day.plusDays(1)
         val events = listOf(
             CalendarEvent("Orange 60 - Tornado", day, day.atTime(17, 0)),
@@ -64,13 +65,14 @@ class TodayTest {
         val after = day.atTime(18, 15)
         // Not logged yet: still today's, to be logged in the car.
         assertEquals(day, Booking.next(events, after)?.date)
-        // Logged: tomorrow's, though the three hours aren't up; the theme entry doesn't hold the day.
+        // Logged: still today's, the class itself and not the theme entry beside it, until the
+        // three hours are up. Then tomorrow's; the theme entry doesn't hold the day.
         val logged = setOf(day to "2G")
-        assertEquals(BookedClass("3G", tomorrow, tomorrow.atTime(6, 0), "Orange 60 Min 3G"), Booking.next(events, after, logged))
+        assertEquals(BookedClass("2G", day, day.atTime(17, 0), "Orange 60 Min 2G"), Booking.next(events, after, logged))
+        assertEquals(day, Booking.next(events, day.atTime(19, 59), logged)?.date)
+        assertEquals(BookedClass("3G", tomorrow, tomorrow.atTime(6, 0), "Orange 60 Min 3G"), Booking.next(events, day.atTime(20, 1), logged))
         // A log under that name from before the class has started doesn't skip it.
         assertEquals(day, Booking.next(events, day.atTime(16, 0), logged)?.date)
-        // Nor does saving the first block's rows mid-class: the class isn't over yet.
-        assertEquals(day, Booking.next(events, day.atTime(17, 30), logged)?.date)
         // The day stays over after the three hours, with a later or all-day entry that names no
         // format beside the class.
         val withTheme = events + CalendarEvent("Orange Tornado week", day, null) + CalendarEvent("Orange social", day, day.atTime(19, 0))

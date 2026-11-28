@@ -36,6 +36,8 @@ import androidx.compose.runtime.saveable.Saver
 import kotlinx.serialization.json.Json
 import spotter.app.today.Today
 import spotter.coach.LogDraft
+import spotter.coach.JournalEntry
+import spotter.coach.RowLog
 import spotter.coach.Reading
 import spotter.coach.Sheet
 import spotter.coach.SheetRow
@@ -168,7 +170,7 @@ private fun SheetView(today: Today.Showing, onPast: (Reading.Known) -> Unit, has
                     )
                 }
             }
-            SheetRowView(i, row, today.sheet, onPast, hasPast)
+            SheetRowView(i, row, today.sheet, onPast, hasPast, today.logged[row.id])
         }
         // After the rows: at the door the numbers come first, and logging is for after class.
         // Also with nothing to log on this board, when there is something logged to see or clear.
@@ -195,7 +197,7 @@ private fun Note(text: String) {
 }
 
 @Composable
-private fun SheetRowView(index: Int, row: SheetRow, sheet: Sheet, onPast: (Reading.Known) -> Unit, hasPast: (Reading.Known) -> Boolean) {
+private fun SheetRowView(index: Int, row: SheetRow, sheet: Sheet, onPast: (Reading.Known) -> Unit, hasPast: (Reading.Known) -> Boolean, logged: JournalEntry? = null) {
     // Survives rotation, so an open "why" stays open.
     var open by rememberSaveable(index, row.shown) { mutableStateOf(false) }
     val weighted = row.suggestion is Suggestion.Weight
@@ -229,6 +231,8 @@ private fun SheetRowView(index: Int, row: SheetRow, sheet: Sheet, onPast: (Readi
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(row.shown, fontSize = 17.sp, color = palette.ink)
                     row.aside?.let { Text(it, fontSize = 13.sp, color = palette.muted) }
+                    // After class the sheet stays a while: each row says what was done with it.
+                    logged?.let { Text("Logged: " + summary(RowLog.of(it)), fontSize = 14.sp, color = palette.ink, fontWeight = FontWeight.SemiBold) }
                 }
                 // Says the row opens; the state itself is spoken above.
                 Text(if (open) "⌄" else "›", fontSize = 20.sp, color = palette.muted, modifier = Modifier.clearAndSetSemantics { })

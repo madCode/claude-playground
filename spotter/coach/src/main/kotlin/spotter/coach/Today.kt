@@ -59,19 +59,17 @@ data class BookedClass(val tag: String?, val date: LocalDate, val start: LocalDa
 data class CalendarEvent(val title: String, val date: LocalDate, val start: LocalDateTime?)
 
 object Booking {
-    /** A 60-minute class, the drive and the logging, with room to spare. */
+    /**
+     * A 60-minute class, the drive and the logging, with room to spare. A class logged sooner
+     * keeps its sheet until then too (madCode, 2026-11-28): filled in, it is what was just
+     * done, and vanishing on Save looked like the save was lost.
+     */
     val KEPT_AFTER_START: java.time.Duration = java.time.Duration.ofHours(3)
 
     // "Orange 60 Min 2G": the format is in the title, as the studio's booking puts it there.
     // A booking's title starts with the studio's name; "Lunch with an orange" isn't one.
     private val orange = Regex("""^\W*orange\b""", RegexOption.IGNORE_CASE)
     private val format = Regex("""orange.*?(\dg)\b""", RegexOption.IGNORE_CASE)
-
-    /**
-     * How long after its start a logged class is still the sheet's: saving the first block's rows
-     * mid-class mustn't swap the sheet for tomorrow's before the class is over.
-     */
-    val CLASS_LENGTH: java.time.Duration = java.time.Duration.ofMinutes(50)
 
     /** How far back a class can still be logged, or its log changed, from the home screen. */
     const val EARLIER_DAYS = 2L
@@ -84,13 +82,14 @@ object Booking {
     /**
      * The next booked class in [events] from [now]: today's until [KEPT_AFTER_START] after it
      * starts (or all day when it has no time), otherwise tomorrow's. Nobody picks the class by
-     * hand. The class stays long enough to be logged in the car afterwards, and once it is
-     * [logged] (by date and [BookedClass.logName]) the sheet moves on to the next one, so the
-     * evening before a morning class shows that class (madCode, 2026-11-22).
+     * hand. The class stays long enough to be logged in the car afterwards, logged or not, and
+     * then the sheet moves on to the next one, so the evening before a morning class shows
+     * that class (madCode, 2026-11-22). An all-day entry moves on once it is [logged] (by date
+     * and [BookedClass.logName]).
      */
     fun next(events: List<CalendarEvent>, now: LocalDateTime, logged: Set<Pair<LocalDate, String>> = emptySet()): BookedClass? {
         val today = now.toLocalDate()
-        fun done(c: BookedClass) = (c.date to c.logName) in logged && (c.start == null || !c.start.plus(CLASS_LENGTH).isAfter(now))
+        fun done(c: BookedClass) = (c.date to c.logName) in logged && (c.start == null || !c.start.plus(KEPT_AFTER_START).isAfter(now))
         val days = classes(events).filter { it.date == today || it.date == today.plusDays(1) }
         // A day whose class is logged is over: an entry beside it that names no format ("Orange
         // 60 - Tornado", the day's theme) doesn't keep the day open, at any hour.
