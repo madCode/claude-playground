@@ -151,7 +151,7 @@ object Past {
         val why = when (row.left) {
             HistoryImport.Left.SKIPPED -> SKIPPED
             HistoryImport.Left.NO_WEIGHT -> if (row.done) "done" else ""
-            HistoryImport.Left.OFF_RACK -> "not a dumbbell"
+            HistoryImport.Left.OFF_RACK -> "weight not counted"
             HistoryImport.Left.EASIER -> "easier version"
             HistoryImport.Left.BROKE_DOWN -> "form broke down"
             HistoryImport.Left.NOT_NAMED -> "not read by Spotter"

@@ -86,7 +86,7 @@ object HistoryPick {
         HistoryImport.Left.TOO_MANY -> "past the limit"
         HistoryImport.Left.SKIPPED -> "skipped"
         HistoryImport.Left.NO_WEIGHT -> "no weight"
-        HistoryImport.Left.OFF_RACK -> "off the rack"
+        HistoryImport.Left.OFF_RACK -> "not a weight anything has"
         HistoryImport.Left.EASIER -> "easier version"
         HistoryImport.Left.BROKE_DOWN -> "form broke down"
         HistoryImport.Left.NOT_NAMED -> "not named"

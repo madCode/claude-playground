@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -324,6 +325,9 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
         }
         Text("Heaviest dumbbell, lb.$last", fontSize = 15.sp, color = palette.muted)
         // The whole rack, one tap each: thirteen weights are quicker to hit than to step to.
+        val offRack = log != null && log.held && log.lb !in Rack.dumbbells
+        var typing by rememberSaveable(row.id) { mutableStateOf(offRack) }
+        var typed by rememberSaveable(row.id) { mutableStateOf(if (offRack) "${log!!.lb}" else "") }
         // Narrow keys, as many across as stay wide enough for a thumb: two rows on most phones.
         BoxWithConstraints {
             val fit = ((maxWidth + RACK_GAP) / (48.dp + RACK_GAP)).toInt().coerceIn(1, RACK_ACROSS)
@@ -336,7 +340,7 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
                         some.forEach { lb ->
                             val picked = log?.lb == lb
                             OutlinedButton(
-                                onClick = { onChange(log?.at(lb) ?: LogDraft.picked(row, lb)) },
+                                onClick = { typing = false; typed = ""; onChange(log?.at(lb) ?: LogDraft.picked(row, lb)) },
                                 colors = if (picked) ButtonDefaults.buttonColors(containerColor = palette.blue) else ButtonDefaults.outlinedButtonColors(),
                                 contentPadding = PaddingValues(0.dp),
                                 shape = RoundedCornerShape(10.dp),
@@ -349,6 +353,36 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
                         repeat(across - some.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+            }
+        }
+        // Something that isn't a dumbbell (a kettlebell at 26 or 53), or a dumbbell the rack
+        // here doesn't list: typed, in pounds. Open by itself when that is what is logged.
+        Choice("Other weight", typing || offRack, "${row.shown}: another weight") { typing = !typing || offRack }
+        if (typing || offRack) {
+            // Whole pounds, set with a button: logging as it is typed would log "2" on the
+            // way to "26", and again on the way back.
+            val lb = typed.toIntOrNull()?.takeIf { it in MIN_TYPED_LB..MAX_TYPED_LB }
+            fun set() { lb?.let { onChange(log?.at(it) ?: LogDraft.picked(row, it)) } }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = typed,
+                    // A point or a comma is kept so "12.5" is refused, not read as 125.
+                    onValueChange = { text -> typed = text.filter { it.isDigit() || it == '.' || it == ',' }.take(5) },
+                    label = { Text("Weight, lb") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { set() }),
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 160.dp).semantics { contentDescription = "${row.shown}: weight in pounds" },
+                )
+                Button(
+                    onClick = ::set,
+                    enabled = lb != null && lb != log?.lb,
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.blue),
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${row.shown}: set this weight" },
+                ) { Text("Set") }
+            }
+            if (typed.isNotEmpty() && lb == null) {
+                Text("A whole number of pounds, $MIN_TYPED_LB to $MAX_TYPED_LB.", fontSize = 14.sp, color = palette.ink, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
         // Only once a weight is picked: round one starts from it, and the rest copy it.
@@ -421,6 +455,10 @@ private const val RACK_ACROSS = 7
 // A hair: at 411dp wide, seven keys of 48dp fit with one dp between and not with two.
 private val RACK_GAP = 1.dp
 private const val MAX_REPS = 99
+
+/** As the import takes them ([spotter.coach.HistoryImport.MAX_LB]): heavier is a slip of the thumb. */
+private const val MAX_TYPED_LB = spotter.coach.HistoryImport.MAX_LB
+private val MIN_TYPED_LB = Rack.dumbbells.first()
 
 internal fun summary(log: RowLog): String = listOfNotNull(
     if (log.held) "${log.count?.let { "$it×" } ?: ""}${log.rounds?.joinToString(" / ") ?: log.lb}" else "done",

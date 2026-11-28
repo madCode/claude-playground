@@ -766,6 +766,30 @@ class ProgressionTest {
         assertEquals(Load(15, 2), (suggest(listOf(logged(1, 15, listOf(8, 8, 8), ex = exercise("8 x single leg squat"))), ex = exercise("8 x squat")) as Suggestion.Weight).load)
     }
 
+    // A weight that isn't a dumbbell's (a 26 lb kettlebell, typed in) is history like any
+    // other, and the number given back is always a dumbbell's: the one at or under it, then
+    // the usual steps from what was held. Above the rack, what was held stands.
+    @Test
+    fun theSheetAlwaysNamesADumbbellWeight() {
+        val swing = exercise("8 x kettlebell swing")
+        fun held(lb: Int, days: Int = 1) = (1..days).map { logged(it, lb, listOf(8, 8), ex = swing, count = 1) }
+        val once = weight(held(26), ex = swing)
+        assertEquals(Load(25, 1), once.load)
+        assertEquals("the dumbbell at or under the 26 lb that was held", once.reasons.last())
+        // Clean twice at 26: up to the next dumbbell over it.
+        assertEquals(Load(30, 1), weight(held(26, days = 2), ex = swing).load)
+        assertEquals(Load(53, 1), weight(held(53), ex = swing).load)
+        // "As listed" on that row is the 26 again, not the dumbbell named in its place.
+        assertEquals(26, once.held)
+        // Above the rack there is no dumbbell to go up to, and a step down is five pounds:
+        // a miss at 60 isn't sent to 50, nor fewer reps at 53 to a lighter number.
+        assertEquals(Load(53, 1), weight(held(53, days = 2), ex = swing).load)
+        assertEquals(Load(55, 1), weight(listOf(logged(1, 60, listOf(8, 3), ex = swing, count = 1)), ex = swing).load)
+        assertTrue(weight(held(53), ex = swing, target = 5..5).load.lb >= 53)
+        // A dumbbell row usually done with a pair, from the one bell: two that weigh no more.
+        assertEquals(Load(12, 2), (suggest(listOf(logged(1, 26, listOf(8, 8), ex = exercise("8 x kettlebell deadlift"), count = 1)), ex = exercise("8 x deadlift")) as Suggestion.Weight).load)
+    }
+
     @Test
     fun nothingLoggedIsGoLight() {
         assertEquals(Suggestion.NoNumber.NEW, suggest(emptyList()))
