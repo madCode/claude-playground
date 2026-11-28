@@ -243,10 +243,12 @@ the plain lift's weight, times 0.8 standing on a bosu, 0.9 lying on one, 0.85 fo
 or a pulse, 0.9 for a pause, 0.8 for a staggered or b-stance; and the same weight for a
 close, neutral, hammer or wide grip, a decline, kneeling on an arm lift, or feet on a bosu.
 Where nothing was found and the tweak makes the lift harder, the lighter guess. The person's
-own log replaces it after one session. Left out after review: a kettlebell or y-bell (the
-muscles agree, but the weights on offer don't match the dumbbells'), a reverse grip (nothing
-found, and on a press another lift), and a hammer curl's weight for the plain curl (it is the
-stronger).
+own log replaces it after one session. Since 2026-11-28 that lighter guess, 0.8, is also what
+any variation word with no finding of its own takes (a reverse grip, a balance on one leg for
+a curl, a direction or a range): madCode would rather start light on a number than on none,
+and nothing here says such a word makes another lift. A kettlebell or y-bell is read in
+pounds like a dumbbell (the muscles agree; the person picks the nearest one on offer). Still
+left out: a hammer curl's weight for the plain curl (it is the stronger).
 
 - Saeterbakken & Fimland 2013, doi:10.1519/JSC.0b013e3182541d43: the bosu squat.
 - Saeterbakken & Fimland 2013, doi:10.1519/JSC.0b013e3182606d3d: the unstable press.
