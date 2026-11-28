@@ -127,16 +127,19 @@ internal object Estimated {
         "position" -> when {
             value in setOf("incline", "decline") && movement.pattern in pressed -> 1.0
             // Held overhead, the shoulders are the limit and not the lift's own muscles: a
-            // squat's weight says nothing of an overhead squat's.
-            value == "overhead" -> null
+            // squat's weight says nothing of an overhead squat's. On a press it is only a word.
+            value == "overhead" -> 1.0.takeIf { movement.pattern == "vertical_push" }
             else -> UNMEASURED
         }
         "stability" -> when (value) {
             // Lying on it costs a press less than standing on it costs anything.
             "bosu" -> if (movement.pattern in lying) 0.9 else 0.8
-            "feet on bosu" -> 1.0
+            // A hand on the bench makes it easier, not harder: at least the plain lift's weight.
+            "feet on bosu", "hand on bench" -> 1.0
             else -> UNMEASURED
         }
+        // Half the range leaves out the hard part.
+        "range" -> if (value == "half") 1.0 else UNMEASURED
         // How the handle is turned. Not a shared history: a board sets a grip beside the plain
         // lift at its own weight. But the plain lift's weight is where a first go starts.
         // Nothing was found on a reverse grip, so it takes the lighter guess.
@@ -168,8 +171,15 @@ internal object Estimated {
      */
     fun easier(axis: String, value: String) = (axis == "stability" && value == "hand on bench") || (axis == "range" && value == "half")
 
-    /** A kettlebell or y-bell: one of them, held in both hands or in one, where a dumbbell row may be a pair. */
-    fun oneBell(part: Part) = part.implement in setOf("kettlebell", "y-bell", "ybell")
+    /**
+     * A kettlebell or y-bell lift done with one of them, where the dumbbell version may be a
+     * pair. Not a side at a time, nor a carry: those are one in each hand.
+     */
+    fun oneBell(part: Part) = part.implement in setOf("kettlebell", "y-bell", "ybell") &&
+        part.variations["alternating"] == null && part.movement.pattern != "carry"
+
+    /** The stance words that put the work on one leg ([Part.oneLeg]), a staggered stance apart. */
+    val oneLegWords = setOf("single", "split", "rear foot elevated")
 
     /** A harder way of doing a lift, with nothing measured: start lighter, and say it is an estimate. */
     const val UNMEASURED = 0.8

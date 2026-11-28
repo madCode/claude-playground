@@ -201,16 +201,17 @@ what is on the board, and nothing says so.
   "est.", with that version named in "Why this number". Never a step up that version has
   earned, never more than it was ever lifted at, and nothing from one that twinged. Where two
   versions are as near, the lighter estimate. One that can't lend (its reps don't convert) is
-  passed over for the next nearest, which then can't say more than the nearer one was ever
-  lifted at. Among versions as closely related, one that twinged last time leaves no number;
-  a twinge on a farther relation doesn't touch what a nearer one says. Logged once in these words, judged or not, the
+  passed over for the next nearest, which then can't say more than the plain lift was ever
+  lifted at, where that was the one passed over. A version that twinged last time leaves no
+  number from itself or from any farther one; it doesn't touch what a nearer one says. Logged once in these words, judged or not, the
   tweaked lift has a history of its own.
   **The default** (madCode, 2026-11-28, after 74 of 188 unnumbered rows on the invented
   history turned out to be a lift already logged, behind a word nobody had written a rule
   for): a variation word with no rule of its own still leaves the same lift, and takes 0.8,
   the lighter guess for a harder way of doing it. No estimate only where there are no pounds
   to carry across (a TRX, bodyweight), or where the word moves the limit to other muscles
-  (a lift held overhead that isn't otherwise: a squat says nothing of an overhead squat).
+  (a lift held overhead that isn't otherwise: a squat says nothing of an overhead squat,
+  though the overhead squat's weight is a floor for the squat).
   The words with a rule:
   - one arm from two: the same dumbbell in the one hand as in each of two, when the session
     it rests on was logged with two; where it was one, or nobody said, half of it at most,
@@ -219,7 +220,7 @@ what is on the board, and nothing says so.
     elsewhere a pair that weighs no more than the one did, since on a lunge the same dumbbell
     twice would double what the legs move; a lift that is one dumbbell by nature (a
     pullover) keeps the one. One dumbbell in one hand or in both: the same dumbbell where the
-    legs move it, half of it in one arm where the arms do.
+    legs move it, half of it in one arm where an arm is the limit.
   - sitting, standing, kneeling or half kneeling, on a lift the legs don't move; a split or
     staggered stance on such a lift: the same weight.
   - the back foot up on a bench or a bosu ("foot on bench", "rear foot on bosu", "rear foot
@@ -234,11 +235,14 @@ what is on the board, and nothing says so.
     move; a close, neutral, hammer or wide grip; feet on a bosu: the same weight (TRAINING.md,
     11). A hammer curl lends nothing to the plain curl: it is the stronger of the two. A
     kettlebell or y-bell takes the dumbbell's weight and lends its own: pounds are pounds,
-    and it is one bell where the dumbbells were a pair. The easier way of doing a lift (a hand
-    on the bench, half the range) lends 0.8 of what it held, as a hammer curl lends nothing.
+    and it is one bell where the dumbbells were a pair, except a side at a time or on a carry.
+    The easier way of doing a lift (a hand on the bench, half the range) takes the plain
+    lift's weight and lends 0.8 of its own, as a hammer curl lends nothing.
   - one leg from two is 0.6 on a lift the legs move (single leg, split stance, rear foot
     elevated; a calf raise too), whatever else the two-legged version says (a sumo deadlift
-    feeds a single leg one), and a staggered or b-stance 0.8. Two legs
+    feeds a single leg one), and a staggered or b-stance 0.8. From what that version held,
+    never a step it has earned, and counted once: a lunge or a split squat is one-legged
+    already, so a split stance adds nothing to it and a raised back foot only 0.8. Two legs
     from one take what one leg held, as a floor.
   - a lift filed under another name that is the same lift done another way (madCode,
     2026-11-24): a lunge, forward lunge, reverse lunge and walking lunge lend each other

@@ -313,8 +313,8 @@ class ProgressionTest {
         val deadlift = exercise("8 x deadlift")
         val single = exercise("8 x single leg deadlift")
         val s = weight(listOf(logged(1, 40, listOf(8, 8, 8), ex = deadlift, easy = true)), ex = single)
-        // An easy 40 suggests 45 two-legged; 0.6 of 45 is 27, so 25 on the rack.
-        assertEquals(Load(25, 2), s.load)
+        // From what was held, not the step the easy 40 earned: 0.6 of 40 is 24, so 20 on the rack.
+        assertEquals(Load(20, 2), s.load)
         assertEquals(Change.EST, s.change)
         assertTrue(s.reasons.single().contains("0.6"))
     }
@@ -651,6 +651,23 @@ class ProgressionTest {
         // Of two as near, the lighter in all, whichever was logged first.
         val either = on("8 x goblet squat", 25, count = 1) + logged(2, 25, listOf(8, 8), ex = exercise("8 x two dumbbell squat"))
         assertEquals(estimate("8 x squat", either), estimate("8 x squat", either.reversed()))
+        // What a second look found. One leg goes through the same rules as any tweak: a
+        // one-leg version that twinged isn't got round from the two-legged lift, and a nearer
+        // raised-foot version decides before the plain squat.
+        assertNull(estimate("8 x single leg squat", squat + logged(2, 10, listOf(8, 4), ex = exercise("8 x single leg squat (pause)"), hurt = true)))
+        assertEquals(Load(12, 2), estimate("8 x rear foot elevated squat", squat + logged(2, 12, listOf(8, 8), ex = exercise("8 x squat (rear foot on bosu)"))))
+        // One leg is counted once: a lunge is one-legged already, and so is a split stance.
+        assertEquals(Load(30, 2), estimate("8 x split stance reverse lunge", on("8 x reverse lunge", 30)))
+        assertEquals(Load(20, 2), estimate("8 x single leg squat", on("8 x split stance squat", 20)))
+        // A twinge on a far version doesn't blank what the plain lift says.
+        assertEquals(Load(30, 2), estimate("8 x incline chest press", press + logged(2, 15, listOf(8, 4), ex = exercise("8 x single arm bosu chest press (slow)"), count = 1, hurt = true)))
+        // Overhead blocks only the way up: an overhead squat's weight is a floor for the squat,
+        // and on a press it is only a word. An easier version takes at least the plain weight.
+        assertEquals(Load(15, 2), estimate("8 x squat", on("8 x overhead squat", 15)))
+        assertEquals(Load(30, 1), estimate("8 x single arm low row hand on bench", on("8 x single arm low row", 30, count = 1)))
+        // A harder version at other reps is no ceiling for the plain lift.
+        val harder = listOf(logged(1, 15, listOf(15, 15), 15..15, ex = exercise("15 x chest press (slow)")), logged(2, 35, listOf(8, 8), ex = exercise("8 x close grip incline chest press")))
+        assertEquals(Load(35, 2), estimate("8 x chest press", harder))
         // Nothing to carry across from a TRX: no pounds.
         assertNull(estimate("8 x chest press", on("8 x TRX chest press", 30)))
         // A hammer curl is the strong one: it says too much for the plain curl, but not the other way.

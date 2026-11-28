@@ -43,9 +43,15 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   version; a nearer version that couldn't lend let a heavier, farther one speak; a
   kettlebell row inherited a pair; the result depended on log order. All fixed, each with
   a test.
+- **Second look caught:** the older one-leg rule ran first and went round all of the above
+  (a one-leg version that twinged still got a number from the two-legged lift); 0.6 was
+  taken twice on a lunge; "overhead" blocked the safe way down as well; an easier word took
+  0.8 going the wrong way; the ceiling compared dumbbells across different holds. One leg
+  now goes through the same rules as every other tweak.
 - **Measured:** 228 of 361 weighted rows numbered on the invented history, from 173. Of the
-  55 new numbers 43 are lighter than what was then lifted, 8 the same, 4 heavier. Four
-  existing estimates changed, because a nearer version can now lend. Still without a number
+  55 new numbers 42 are lighter than what was then lifted, 9 the same, 4 heavier. Six
+  existing estimates changed (four lower, one higher and right, one from 50 to the 15 that
+  was lifted), because a nearer version can now lend. Still without a number
   where the lift was logged before: 28, of which 10 are TRX rows, 7 are reps that don't
   convert (a timed set, a single), and the rest ladders and ranges.
 
