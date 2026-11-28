@@ -90,7 +90,7 @@ internal object Estimated {
      * TRAINING.md, 10 to 12. A word with no rule of its own still leaves the same lift
      * (madCode, 2026-11-28: "go light" is rarely wanted for the same exercise with a tweak),
      * so it takes [UNMEASURED], the lighter guess. Null only where there are no pounds to
-     * carry across: a TRX, a band alone, bodyweight.
+     * carry across: a TRX, bodyweight, a lift held overhead that isn't otherwise.
      */
     fun factor(movement: Movement, axis: String, value: String): Double? = when (axis) {
         // The same dumbbell in the one hand as in each of two, together or in turn.
@@ -110,15 +110,27 @@ internal object Estimated {
             "sumo" -> if (movement.pattern in legs) 1.0 else UNMEASURED
             // The back foot down but doing less: more than one leg, less than two. On a lift
             // the legs don't move it is only where the feet are.
-            "b-stance", "staggered", "split" -> if (movement.pattern in legs) 0.8 else 1.0
+            "b-stance", "staggered" -> if (movement.pattern in oneLegged) 0.8 else 1.0
+            // One leg doing the work, as [Part.oneLeg] counts them (trap 10): about 0.6 of what
+            // two move, from whichever two-legged version is logged. On a lift the legs don't
+            // move, a split stance is where the feet are, and one leg a balance.
+            "single", "split", "rear foot elevated" -> when {
+                movement.pattern in oneLegged -> ONE_LEG
+                value == "split" -> 1.0
+                else -> UNMEASURED
+            }
             // Off the feet, or sitting: the same lift, unless the legs move it (a squat, a push press).
             "kneeling", "half kneeling", "seated", "standing" ->
                 if (movement.pattern !in legs && movement.pattern != "lunge" && movement.name !in SharedWeight.legDriven) 1.0 else UNMEASURED
-            // On one leg the legs move about 0.6 of it (trap 10); a curl on one leg is a balance.
-            "single" -> if (movement.pattern in legs || movement.pattern == "lunge") ONE_LEG else UNMEASURED
             else -> UNMEASURED
         }
-        "position" -> if (value in setOf("incline", "decline") && movement.pattern in pressed) 1.0 else UNMEASURED
+        "position" -> when {
+            value in setOf("incline", "decline") && movement.pattern in pressed -> 1.0
+            // Held overhead, the shoulders are the limit and not the lift's own muscles: a
+            // squat's weight says nothing of an overhead squat's.
+            value == "overhead" -> null
+            else -> UNMEASURED
+        }
         "stability" -> when (value) {
             // Lying on it costs a press less than standing on it costs anything.
             "bosu" -> if (movement.pattern in lying) 0.9 else 0.8
@@ -133,7 +145,7 @@ internal object Estimated {
         // what it weighs: pounds are pounds, whatever their shape (madCode, 2026-11-28).
         "implement" -> when (value) {
             "one dumbbell, both hands", "two dumbbells", "dumbbell", "kettlebell", "ybell", "y-bell" -> 1.0
-            "trx", "bodyweight", "band" -> null
+            "trx", "bodyweight" -> null
             else -> UNMEASURED
         }
         else -> UNMEASURED
@@ -146,6 +158,18 @@ internal object Estimated {
      */
     fun family(axis: String, value: String): String? =
         "rear foot raised".takeIf { value in setOf("foot on bench", "rear foot on bosu", "rear foot elevated") }
+
+    private val oneLegged = legs + setOf("lunge", "calf")
+
+    /**
+     * A word that makes the lift easier than the plain one: a hand on the bench takes the
+     * trunk's share, half the range the hard part. Its weight says too much for the lift
+     * without it, as a hammer curl's does for a curl, so that way it is discounted too.
+     */
+    fun easier(axis: String, value: String) = (axis == "stability" && value == "hand on bench") || (axis == "range" && value == "half")
+
+    /** A kettlebell or y-bell: one of them, held in both hands or in one, where a dumbbell row may be a pair. */
+    fun oneBell(part: Part) = part.implement in setOf("kettlebell", "y-bell", "ybell")
 
     /** A harder way of doing a lift, with nothing measured: start lighter, and say it is an estimate. */
     const val UNMEASURED = 0.8

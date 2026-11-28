@@ -35,8 +35,16 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   total where the legs are, half at most where both arms may have held the one. The back
   foot on a bench or a bosu is one thing. A kettlebell is read in pounds. Only a TRX, a band
   alone and bodyweight carry nothing across.
+- **Review caught**, by running 1,709 corpus lines against 43 one-session logs: one dumbbell
+  held in both hands lent its full weight to one arm; "overhead" took 0.8 on a squat or a
+  carry, where the shoulders are the limit; an easier version (a hand on the bench, half
+  the range) lent its weight whole; one-leg stances took 0.8, not 0.6, from anything but the
+  plain lift; a twinge could be got round through reps that don't convert or a farther
+  version; a nearer version that couldn't lend let a heavier, farther one speak; a
+  kettlebell row inherited a pair; the result depended on log order. All fixed, each with
+  a test.
 - **Measured:** 228 of 361 weighted rows numbered on the invented history, from 173. Of the
-  55 new numbers 43 are lighter than what was then lifted, 8 the same, 4 heavier. Six
+  55 new numbers 43 are lighter than what was then lifted, 8 the same, 4 heavier. Four
   existing estimates changed, because a nearer version can now lend. Still without a number
   where the lift was logged before: 28, of which 10 are TRX rows, 7 are reps that don't
   convert (a timed set, a single), and the rest ladders and ranges.

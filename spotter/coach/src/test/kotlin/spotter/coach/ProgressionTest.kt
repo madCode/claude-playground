@@ -625,8 +625,32 @@ class ProgressionTest {
         for (line in listOf("8 x close grip chest press", "8 x decline chest press")) assertEquals(line, Load(30, 2), estimate(line, press))
         // A kettlebell weighs what it weighs. A word with no rule of its own, a reverse grip,
         // takes the lighter guess: 0.8 of 30, down to the rack.
-        assertEquals(Load(30, 2), estimate("8 x kettlebell chest press", press))
+        assertEquals(Load(30, 1), estimate("8 x kettlebell chest press", press))
         assertEquals(Load(20, 2), estimate("8 x reverse grip chest press", press))
+        // The cases a review found too heavy. One dumbbell held in both hands is half of it in
+        // one arm. Overhead, the shoulders are the limit: no estimate from the plain lift. A
+        // hand on the bench or half the range is the easier lift, and lends less than it held.
+        assertEquals(Load(15, 1), estimate("8 x single arm shoulder press", on("8 x single dumbbell shoulder press", 30, count = 1)))
+        assertNull(estimate("8 x overhead squat", squat))
+        assertEquals(Load(30, 1), estimate("8 x single arm low row", on("8 x single arm low row hand on bench", 40, count = 1)))
+        assertEquals(Load(40, 2), estimate("8 x squat", on("8 x dumbbell half squat", 50)))
+        // One leg is 0.6 from any two-legged version, not only the plain one; a calf raise too.
+        assertEquals(Load(20, 2), estimate("8 x rear foot elevated squat", on("8 x sumo squat", 40)))
+        assertEquals(Load(20, 2), estimate("8 x single leg calf raise", on("8 x calf raise", 40)))
+        // The back foot on a bench or a bosu is one thing: the bosu version is the nearest, and
+        // decides before the plain split squat.
+        val raised = on("8 each x split squat", 25) + logged(2, 12, listOf(8, 8), ex = exercise("8 each x split squat (rear foot on bosu)"))
+        assertEquals(Load(12, 2), estimate("8 each x split squat (foot on bench)", raised))
+        // A nearer version whose reps don't convert is passed over, but a farther one can't say
+        // more than it was ever lifted at.
+        val capped = listOf(logged(1, 20, listOf(15, 15), 15..15), logged(2, 35, listOf(8, 8), ex = exercise("8 x close grip chest press")))
+        assertEquals(Load(20, 2), estimate("8 x incline chest press", capped))
+        // A twinge at reps that don't convert is still a twinge: no number from another version.
+        val sore = listOf(logged(1, 30, listOf(15, 15), 15..15, hurt = true), logged(2, 35, listOf(8, 8), ex = exercise("8 x close grip chest press")))
+        assertNull(estimate("8 x incline chest press", sore))
+        // Of two as near, the lighter in all, whichever was logged first.
+        val either = on("8 x goblet squat", 25, count = 1) + logged(2, 25, listOf(8, 8), ex = exercise("8 x two dumbbell squat"))
+        assertEquals(estimate("8 x squat", either), estimate("8 x squat", either.reversed()))
         // Nothing to carry across from a TRX: no pounds.
         assertNull(estimate("8 x chest press", on("8 x TRX chest press", 30)))
         // A hammer curl is the strong one: it says too much for the plain curl, but not the other way.
