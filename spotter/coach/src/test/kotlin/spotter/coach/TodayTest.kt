@@ -77,6 +77,13 @@ class TodayTest {
         // format beside the class.
         val withTheme = events + CalendarEvent("Orange Tornado week", day, null) + CalendarEvent("Orange social", day, day.atTime(19, 0))
         assertEquals(tomorrow, Booking.next(withTheme, day.atTime(20, 30), logged)?.date)
+        // A second class the same morning: the logged first one makes way an hour before it,
+        // so its numbers are there at the door; unlogged, the first keeps the sheet.
+        val two = listOf(CalendarEvent("Orange 60 Min 2G", day, day.atTime(9, 0)), CalendarEvent("Orange 60 Min 3G", day, day.atTime(11, 0)))
+        assertEquals("2G", Booking.next(two, day.atTime(9, 55), logged)?.tag)
+        assertEquals("3G", Booking.next(two, day.atTime(10, 5), logged)?.tag)
+        assertEquals("2G", Booking.next(two, day.atTime(10, 5))?.tag)
+        assertEquals("2G", Booking.earlier(two, day.atTime(10, 5), Booking.next(two, day.atTime(10, 5), logged), logged)?.tag)
         // Another class's log, or another day's, moves nothing.
         assertEquals(day, Booking.next(events, after, setOf(day to "3G", tomorrow to "2G"))?.date)
     }

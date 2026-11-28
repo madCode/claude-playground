@@ -172,6 +172,10 @@ private fun SheetView(today: Today.Showing, onPast: (Reading.Known) -> Unit, has
             }
             SheetRowView(i, row, today.sheet, onPast, hasPast, today.logged[row.id])
         }
+        // Logged from a line the board no longer has: still part of what was done.
+        today.strays.forEach {
+            Text("Logged: ${it.line} · " + summary(RowLog.of(it)), fontSize = 14.sp, color = palette.ink, fontWeight = FontWeight.SemiBold)
+        }
         // After the rows: at the door the numbers come first, and logging is for after class.
         // Also with nothing to log on this board, when there is something logged to see or clear.
         if (today.sheet.rows.any(LogDraft::loggable) || today.strays.isNotEmpty() || today.logged.isNotEmpty()) {

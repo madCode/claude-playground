@@ -71,6 +71,9 @@ object Booking {
     private val orange = Regex("""^\W*orange\b""", RegexOption.IGNORE_CASE)
     private val format = Regex("""orange.*?(\dg)\b""", RegexOption.IGNORE_CASE)
 
+    /** How long before another class that day a logged one gives up the sheet to it. */
+    val NEXT_SOON: java.time.Duration = java.time.Duration.ofMinutes(60)
+
     /** How far back a class can still be logged, or its log changed, from the home screen. */
     const val EARLIER_DAYS = 2L
 
@@ -85,12 +88,15 @@ object Booking {
      * hand. The class stays long enough to be logged in the car afterwards, logged or not, and
      * then the sheet moves on to the next one, so the evening before a morning class shows
      * that class (madCode, 2026-11-22). An all-day entry moves on once it is [logged] (by date
-     * and [BookedClass.logName]).
+     * and [BookedClass.logName]), and a logged class with another within the hour makes way.
      */
     fun next(events: List<CalendarEvent>, now: LocalDateTime, logged: Set<Pair<LocalDate, String>> = emptySet()): BookedClass? {
         val today = now.toLocalDate()
-        fun done(c: BookedClass) = (c.date to c.logName) in logged && (c.start == null || !c.start.plus(KEPT_AFTER_START).isAfter(now))
         val days = classes(events).filter { it.date == today || it.date == today.plusDays(1) }
+        // Logged, a class makes way early for a later one about to begin: its numbers are
+        // wanted at the door, and the first class's log is safe.
+        fun crowded(c: BookedClass) = days.any { it.tag != null && it.start != null && c.start != null && it.start.isAfter(c.start) && !it.start.isAfter(now.plus(NEXT_SOON)) }
+        fun done(c: BookedClass) = (c.date to c.logName) in logged && (c.start == null || !c.start.plus(KEPT_AFTER_START).isAfter(now) || crowded(c))
         // A day whose class is logged is over: an entry beside it that names no format ("Orange
         // 60 - Tornado", the day's theme) doesn't keep the day open, at any hour.
         val over = days.filter(::done).map { it.date }.toSet()
