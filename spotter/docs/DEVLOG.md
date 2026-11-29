@@ -32,6 +32,10 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 - **Also** (madCode: "I should have the option to say I did bodyweight for an exercise"):
   "No weight" beside "Other weight", on any row. A squat listed with dumbbells and done
   without is in the log and in History, and no part of what the coach reads.
+- **Second look caught:** the first tap on the stepper or a flag made "One dumbbell or
+  two?" appear above them, moving them 56dp from under the thumb: the question is below
+  them now. A weight picked after "No weight" lost its count. A weighted row saved with no
+  weight forgot what the sheet had shown it.
 
 ## Saturday 28 November 2026
 

@@ -620,11 +620,30 @@ class LogScreenTest {
         compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
         compose.onNodeWithContentDescription("$listed: easier version").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×40 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        // The stepper and the flags stay where they were when the row is first logged: nothing
+        // appears above them to move them from under the thumb.
+        fun top(what: String) = compose.onNodeWithContentDescription(what).fetchSemanticsNode().positionInRoot.y
+        val third = "8 x tricep push-up"
+        compose.onNodeWithContentDescription("$third: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$third: 10 pounds").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$third: clear").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$third: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$third: felt hard").performScrollTo()
+        val before = top("$third: felt hard") - top("$third: changed")
+        compose.onNodeWithContentDescription("$third: 10 pounds").performClick()
+        compose.onNodeWithText("One dumbbell or two?").assertExists()
+        assertEquals(before, top("$third: felt hard") - top("$third: changed"))
+        compose.onNodeWithContentDescription("$third: clear").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$listed: 30 pounds").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×30 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
         // A row the sheet has no number for, done without the dumbbells.
         val fresh = "8 x close grip chest press (explosive)"
         compose.onNodeWithContentDescription("$fresh: changed").performScrollTo().performClick()
+        // A weight picked after "No weight" is a fresh pick, with the count a pick has.
+        compose.onNodeWithContentDescription("$listed: no weight").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: done · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$listed: 30 pounds").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: 2×30 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("$fresh: no weight").performScrollTo().performClick()
         compose.onNodeWithText("Logged: done · 8 reps").performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText("One dumbbell or two?").assertCountEquals(0)
