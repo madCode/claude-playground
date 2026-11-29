@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -218,6 +219,12 @@ fun HomeScreen(
             // Each tab keeps what was open on it (a half-logged class, a word being sorted)
             // while another is shown.
             val kept = rememberSaveableStateHolder()
+            val session = rememberSaveable(saver = LogSession.saver) { LogSession() }
+            val logging = if (tab == Tab.TODAY) session.showing(earlier, today) else null
+            // Back leaves the log for the sheet, with what was entered kept, not the app.
+            BackHandler(enabled = logging != null) { session.close() }
+            // Counted up by a save: the sheet is then read from its top, where what was logged shows.
+            var saves by remember { mutableStateOf(0) }
             Column(Modifier.safeDrawingPadding()) {
                 Box(Modifier.weight(1f)) {
                     kept.SaveableStateProvider(tab.name) {
@@ -250,8 +257,9 @@ fun HomeScreen(
                                         }
                                     }
                                     // The sheet's button is under its rows; the log opens at its top.
+                                    LaunchedEffect(saves) { if (saves > 0) scroll.scrollTo(0) }
                                     TodayView(
-                                        today, onAllowCalendar, onSaveLog, earlier,
+                                        today, onAllowCalendar, session, earlier,
                                         onStartLog = { scope.launch { scroll.scrollTo(0) } },
                                         // Only a lift that has been done has a past to show.
                                         onPast = { known -> openClass = null; openLift = known.key; tab = Tab.HISTORY; decided = true },
@@ -307,7 +315,23 @@ fun HomeScreen(
                     }
                 }
                 // Not over the keyboard: a field being typed in needs the room more.
-                if (!WindowInsets.isImeVisible) Tabs(tab) { tab = it; decided = true }
+                if (!WindowInsets.isImeVisible) {
+                    logging?.let {
+                        // The lines added on the screen are rows of the sheet that is saved against.
+                        val shown = it.with(session.draft.added)
+                        LogBar(
+                            shown, session.draft,
+                            onSave = {
+                                val draft = session.draft
+                                session.discard(it)
+                                saves++
+                                onSaveLog(shown, draft)
+                            },
+                            onClose = session::close,
+                        )
+                    }
+                    Tabs(tab) { tab = it; decided = true }
+                }
             }
         }
     }

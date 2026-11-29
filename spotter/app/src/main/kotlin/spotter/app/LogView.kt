@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import spotter.app.today.Today
@@ -69,7 +70,7 @@ import spotter.coach.SheetRow
  * dumbbell and the reps), with how it felt one tap away. Rows left alone stay unlogged.
  */
 @Composable
-fun LogView(today: Today.Showing, draft: LogDraft, onChange: (LogDraft) -> Unit, onSave: () -> Unit, onCancel: () -> Unit) {
+fun LogView(today: Today.Showing, draft: LogDraft, onChange: (LogDraft) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             "Log · ${today.title}",
@@ -118,13 +119,30 @@ fun LogView(today: Today.Showing, draft: LogDraft, onChange: (LogDraft) -> Unit,
                 StrayView(stray, cleared, "${stray.line}, not on this board$nth: clear") { onChange(draft.copy(cleared = if (cleared) draft.cleared - stray.id else draft.cleared + stray.id)) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
+    }
+}
+
+/**
+ * Save, in reach however long the class is, with how far along the log is; and a way out that
+ * keeps what was entered.
+ */
+@Composable
+fun LogBar(today: Today.Showing, draft: LogDraft, onSave: () -> Unit, onClose: () -> Unit) {
+    val of = today.sheet.rows.count { LogDraft.loggable(it) || it.id in draft.rows }
+    val done = today.sheet.rows.count { it.id in draft.rows }
+    Surface(color = palette.card, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
                 onClick = onSave,
                 colors = ButtonDefaults.buttonColors(containerColor = palette.blue),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text("Save") }
-            OutlinedButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
+            // Short, and on one line: at the largest text on a narrow phone it has little room.
+            Text(
+                "$done of $of", fontSize = 15.sp, color = palette.muted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).semantics { contentDescription = "$done of $of rows logged" },
+            )
+            Quiet("Close", "Close the log, keeping what was entered", onClose)
         }
     }
 }
@@ -313,7 +331,7 @@ private fun Choice(label: String, selected: Boolean, spoken: String, expanded: B
 
 // Undoing is rarer than doing: no outline, so it doesn't compete with the choices beside it.
 @Composable
-private fun Quiet(label: String, spoken: String, onClick: () -> Unit) {
+internal fun Quiet(label: String, spoken: String, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
         colors = ButtonDefaults.textButtonColors(contentColor = palette.muted),
@@ -364,6 +382,7 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
         // there because the class was logged at such a weight.
         var asked by remember { mutableStateOf(false) }
         val focus = remember { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
         // Narrow keys, as many across as stay wide enough for a thumb: two rows on most phones.
         BoxWithConstraints {
             val fit = ((maxWidth + RACK_GAP) / (48.dp + RACK_GAP)).toInt().coerceIn(1, RACK_ACROSS)
@@ -414,7 +433,8 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
             // Whole pounds, set with a button: logging as it is typed would log "2" on the
             // way to "26", and again on the way back.
             val lb = typed.toIntOrNull()?.takeIf { it in MIN_TYPED_LB..MAX_TYPED_LB }
-            fun set() { lb?.let { onChange(weigh(it)) } }
+            // The keyboard goes once the weight is set: Save and the tabs are under it.
+            fun set() { lb?.let { onChange(weigh(it)); keyboard?.hide() } }
             LaunchedEffect(asked) { if (asked) { focus.requestFocus(); asked = false } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(

@@ -93,15 +93,15 @@ class LogScreenTest {
         var saved: Pair<Today.Showing, LogDraft>? = null
         show(today(saturday)) { t, d -> saved = t to d }
         compose.onNodeWithText("Log this class").performClick()
-        compose.onNodeWithContentDescription("8 x close grip chest press (explosive): done as listed").performClick()
-        compose.onNodeWithContentDescription("8 x deadlift: changed").performClick()
+        compose.onNodeWithContentDescription("8 x close grip chest press (explosive): done as listed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x deadlift: changed").performScrollTo().performClick()
         // Opening the rack logs nothing: no made-up set until a weight is picked. Only the row
         // ticked above says "Logged".
         compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(1)
         compose.onNodeWithText("Heaviest dumbbell, lb. Last time: 2×40.").assertIsDisplayed()
-        compose.onNodeWithContentDescription("8 x deadlift: 45 pounds").performClick()
-        compose.onNodeWithContentDescription("less, 8 x deadlift: 8 reps").performClick()
-        compose.onNodeWithText("Twinge").performClick()
+        compose.onNodeWithContentDescription("8 x deadlift: 45 pounds").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("less, 8 x deadlift: 8 reps").performScrollTo().performClick()
+        compose.onNodeWithText("Twinge").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×45 · 7 reps · twinge").performScrollTo().assertIsDisplayed()
         // A bodyweight row is ticked like any other: done, with nothing held.
         compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").performScrollTo().performClick()
@@ -110,7 +110,7 @@ class LogScreenTest {
         shoot("log-no-weight")
         compose.onNodeWithText("Logged: 2×45 · 7 reps · twinge").performScrollTo()
         shoot("log")
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
 
         val (shown, draft) = saved!!
         save(shown, draft)
@@ -167,7 +167,7 @@ class LogScreenTest {
         shoot("log-strays")
         compose.onNodeWithContentDescription("12 x goblet squat, not on this board: clear").performScrollTo().performClick()
         compose.onNodeWithText("Removed when you save.").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
 
         val (shown, draft) = saved!!
         // The press wasn't touched: it settles on its row, and the squat is removed.
@@ -222,7 +222,7 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").performClick()
         compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").assertIsSelected()
         compose.onNodeWithContentDescription("8 - 10 x deadlift: changed").assertIsSelected()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(spotter.coach.RowLog(45, 2, 9, easy = true, hurt = true), saved!!.rows.values.single())
     }
 
@@ -245,7 +245,7 @@ class LogScreenTest {
         shoot("log-usual-count")
         compose.onNodeWithContentDescription("8 x deadlift: done as listed").performClick()
         compose.onNodeWithText("Logged: 1×40 · 8 reps").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(1, saved!!.rows.values.single().count)
     }
 
@@ -274,7 +274,7 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 x deadlift: done as listed").assertIsSelected()
         compose.onNodeWithContentDescription("8 x deadlift: changed").assertIsNotSelected()
         compose.onNodeWithText("Logged: 2×40 · 8 reps · felt easy").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(spotter.coach.RowLog(40, 2, 8, easy = true), saved!!.rows.values.single())
     }
 
@@ -305,6 +305,76 @@ class LogScreenTest {
         compose.onNodeWithText("Logged: 2×50 · 8 reps").performScrollTo().assertIsDisplayed()
     }
 
+    // Save is in reach without scrolling, and says how far along the log is. Closing the log,
+    // or the phone's Back, keeps what was entered: the sheet offers to continue, through the
+    // app being killed too, and only "Discard" or a save lets go of it.
+    @Test
+    fun aLogLeftUnsavedIsKept() {
+        var saved: LogDraft? = null
+        var back: androidx.activity.OnBackPressedDispatcher? = null
+        val restore = StateRestorationTester(compose)
+        val shown = today(saturday)
+        restore.setContent {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown, onSaveLog = { _, d -> saved = d })
+        }
+        compose.onNodeWithText("Log this class").performClick()
+        compose.onNodeWithText("Save").assertIsDisplayed()
+        compose.onNodeWithText("0 of 3").assertIsDisplayed()
+        compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").performScrollTo().performClick()
+        compose.onNodeWithText("1 of 3").assertIsDisplayed()
+        shoot("log-save-bar")
+        compose.runOnUiThread { back!!.onBackPressed() }
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("Continue logging").performScrollTo().assertIsDisplayed()
+        shoot("log-continue")
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Continue logging").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").assertIsSelected()
+        compose.onNodeWithContentDescription("Close the log, keeping what was entered").performClick()
+        assertEquals(null, saved)
+        // Thrown away, the class is logged from nothing again.
+        compose.onNodeWithContentDescription("Discard what was entered").performScrollTo().performClick()
+        compose.onNodeWithText("Continue logging").assertDoesNotExist()
+        compose.onNodeWithText("Log this class").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").assertIsNotSelected()
+        // Opened and left with nothing entered, there is nothing to continue.
+        compose.onNodeWithContentDescription("Close the log, keeping what was entered").performClick()
+        compose.onNodeWithText("Log this class").assertExists()
+        compose.onNodeWithText("Log this class").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(1, saved!!.rows.size)
+        compose.onNodeWithText("Continue logging").assertDoesNotExist()
+    }
+
+    // Two classes can each be half logged: a look at one's log doesn't lose the other's. And
+    // a log opened and closed with nothing entered isn't begun, even when what is saved for the
+    // class changes under it afterwards.
+    @Test
+    fun aKeptLogIsItsOwnClasss() {
+        var next by androidx.compose.runtime.mutableStateOf(today(saturday.plusDays(1)))
+        compose.setContent {
+            HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = next, earlier = today(saturday))
+        }
+        compose.onNodeWithContentDescription("Log 2G · Sat 21 Nov · 9:50").performClick()
+        compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Close the log, keeping what was entered").performClick()
+        compose.onNodeWithText("Continue logging 2G · Sat 21 Nov · 9:50").assertIsDisplayed()
+        compose.onNodeWithText("Log this class").performScrollTo().performClick()
+        compose.onNodeWithText("Log · 2G · Sun 22 Nov · 9:50").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close the log, keeping what was entered").performClick()
+        compose.onNodeWithText("Continue logging 2G · Sat 21 Nov · 9:50").assertIsDisplayed()
+        compose.onNodeWithText("Continue logging").assertDoesNotExist()
+        // Sunday's class gains a saved row while its untouched log is closed.
+        save(next, LogDraft().with(next.sheet.rows[2].id, spotter.coach.RowLog(0, null, 8)))
+        next = today(saturday.plusDays(1))
+        compose.onNodeWithText("Change the log (1 logged)").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Continue logging").assertDoesNotExist()
+        compose.onNodeWithText("Continue logging 2G · Sat 21 Nov · 9:50").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").assertIsSelected()
+    }
+
     // The next class replacing this one mid-log starts that class's screen afresh, rather than
     // saving these rows under its date.
     @Test
@@ -324,7 +394,7 @@ class LogScreenTest {
         compose.onNodeWithText("One dumbbell or two?").assertIsDisplayed()
         shown = today(saturday.plusDays(1))
         compose.onNodeWithText("Log this class").performClick()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertTrue(saved!!.rows.isEmpty())
     }
 
@@ -341,7 +411,7 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 x deadlift: 45 pounds").assertDoesNotExist()
         compose.onNodeWithContentDescription("8 x deadlift: changed").performClick()
         compose.onNodeWithContentDescription("8 x deadlift: 45 pounds").assertIsDisplayed()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertTrue(saved!!.rows.isEmpty())
     }
 
@@ -375,29 +445,29 @@ class LogScreenTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown, onSaveLog = { _, d -> saved = d }) }
         compose.onNodeWithText("Log this class").performClick()
-        compose.onNodeWithContentDescription("$ladder: pick a weight").performClick()
+        compose.onNodeWithContentDescription("$ladder: pick a weight").performScrollTo().performClick()
         // Offered once there is a weight for round one to start from, and only on a ladder.
         compose.onNodeWithText("+ Each round").assertDoesNotExist()
-        compose.onNodeWithContentDescription("$ladder: 20 pounds").performClick()
-        compose.onNodeWithContentDescription("8 x deadlift: pick a weight").performClick()
-        compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performClick()
+        compose.onNodeWithContentDescription("$ladder: 20 pounds").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x deadlift: pick a weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performScrollTo().performClick()
         compose.onAllNodesWithText("+ Each round").assertCountEquals(1)
-        compose.onNodeWithContentDescription("$ladder: a weight for each round").performClick()
+        compose.onNodeWithContentDescription("$ladder: a weight for each round").performScrollTo().performClick()
         compose.onNodeWithText("Round 2 · 8 reps").assertIsDisplayed()
         // "One weight" goes back to the rack, at the heaviest round's.
-        compose.onNodeWithContentDescription("more, $ladder: round 3, 20 pounds").performClick()
-        compose.onNodeWithContentDescription("$ladder: one weight").performClick()
+        compose.onNodeWithContentDescription("more, $ladder: round 3, 20 pounds").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$ladder: one weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$ladder: 25 pounds").assertIsSelected()
-        compose.onNodeWithContentDescription("$ladder: 20 pounds").performClick()
-        compose.onNodeWithContentDescription("$ladder: a weight for each round").performClick()
-        compose.onNodeWithContentDescription("more, $ladder: round 2, 20 pounds").performClick()
-        compose.onNodeWithContentDescription("more, $ladder: round 3, 25 pounds").performClick()
-        compose.onNodeWithContentDescription("$ladder: two dumbbells").performClick()
+        compose.onNodeWithContentDescription("$ladder: 20 pounds").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$ladder: a weight for each round").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("more, $ladder: round 2, 20 pounds").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("more, $ladder: round 3, 25 pounds").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$ladder: two dumbbells").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×20 / 25 / 30").performScrollTo().assertIsDisplayed()
         shoot("log-each-round")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("Logged: 2×20 / 25 / 30").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(listOf(20, 25, 30), saved!!.rows.getValue(shown.sheet.rows[0].id).rounds)
         val entry = save(shown, saved!!).first()
         assertEquals(listOf(20, listOf(20, 25, 30), false), listOf(entry.lb, entry.roundLb, entry.heaviestOnly))
@@ -445,7 +515,7 @@ class LogScreenTest {
         shoot("log-add-exercise")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("Logged: 2×15 · 10 reps").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
 
         save(saved!!.first, saved!!.second)
         val entry = log.entries().single()
@@ -473,7 +543,7 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 x sumo squat: 30 pounds").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("8 x sumo squat: remove").performScrollTo().performClick()
         compose.onNodeWithContentDescription("10 x hammer curl: remove").assertDoesNotExist()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         save(saved!!.first, saved!!.second)
         assertEquals(2, log.entries().map { it.row }.toSet().size)
         // And the next class that has the curl on its board starts from what was done.
@@ -498,7 +568,7 @@ class LogScreenTest {
         compose.onNodeWithText("Logged: 2×25 · 8 reps").assertIsDisplayed()
         compose.onNodeWithContentDescription("8 x close grip chest press (explosive): clear").performClick()
         compose.onNodeWithText("Logged: 2×25 · 8 reps").assertDoesNotExist()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(spotter.coach.JournalEntry.Kind.REMOVED, save(unread, saved!!).single().kind)
         assertTrue(today(saturday).logged.isEmpty())
     }
@@ -518,7 +588,7 @@ class LogScreenTest {
         compose.onNodeWithText("Log · 2G · Sat 21 Nov · 9:50").assertIsDisplayed()
         compose.onNodeWithContentDescription("8 x deadlift: pick a weight").performClick()
         compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performClick()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(saturday, saved!!.first.date)
         save(saved!!.first, saved!!.second)
         // Logged, it is offered quietly, for corrections.
@@ -588,7 +658,7 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("$row: another weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription(field).performScrollTo().performTextInput("53")
         compose.onNodeWithContentDescription(set).performScrollTo().performClick()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(spotter.coach.RowLog(53, 2, 8), saved!!.rows.values.single())
     }
 
@@ -646,7 +716,7 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("$row: easier version").performScrollTo().performClick()
         compose.onNodeWithText("Logged: done · 8 reps · easier version").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("less, $row: 8 reps").performScrollTo().performClick()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(spotter.coach.RowLog(0, null, 7, easier = true), saved!!.rows.values.single())
     }
 
@@ -692,7 +762,7 @@ class LogScreenTest {
         compose.onNodeWithText("Logged: done · 8 reps").performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText("One dumbbell or two?").assertCountEquals(0)
         shoot("log-no-weight-key")
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(
             setOf(spotter.coach.RowLog(30, 2, 8, easier = true), spotter.coach.RowLog(0, null, 8)),
             saved!!.rows.values.toSet(),
@@ -720,7 +790,7 @@ class LogScreenTest {
         compose.onNodeWithText("Logged: done · 8 reps").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("$row: felt hard").performScrollTo().performClick()
         compose.onNodeWithText("Logged: done · 8 reps · felt hard").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
         assertEquals(spotter.coach.RowLog(0, null, 8, hard = true), saved!!.rows.values.single())
     }
 
