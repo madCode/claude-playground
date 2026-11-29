@@ -101,6 +101,15 @@ in the car is yours to say.
 3. Save, then History: the class lists that row, with a dash or the weight you held.
 4. The next sheet with that exercise still says "no weight".
 
+## Leaving a log half done
+
+A test can press Back; only a phone shows what the gesture and the keyboard do.
+
+1. Open a class's log and tick a row. Swipe Back: the sheet shows, with "Continue logging".
+2. Leave the app for the home screen, come back, and continue: the row is still ticked.
+3. Open "Other weight" on a row: the Save bar and the tabs give way to the keyboard, and
+   come back when it closes.
+
 ## Dark theme
 
 The tests prove no screen is left white. The system bars and the moment before the first

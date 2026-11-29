@@ -22,6 +22,16 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Sunday 29 November 2026
 
+### Save stays in reach, and leaving the log keeps it
+- **Why:** from the same UI pass. Save was under the last row, so a twelve-row class meant
+  four swipes to reach it; and Cancel, or the phone's Back (which left the app), threw the
+  log away without a word.
+- **Shipped:** a bar above the tabs with Save, "5 of 12 logged" and "Close". Close and Back
+  go to the sheet and keep what was entered; the sheet says "Continue logging" with
+  "Discard" beside it. A save shows the sheet from its top, where the logged lines are.
+- **Not built:** "All as listed". It would tick rows that were skipped, and the rule so far
+  is that an untouched row wasn't done: madCode's call.
+
 ### The Log screen's pills say what is logged
 - **Why:** a fresh reviewer walked every screen (madCode: "make sure all the clicking is
   streamlined and all the UI elements are visible when it makes sense"). On the Log screen:
