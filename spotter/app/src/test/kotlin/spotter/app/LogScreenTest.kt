@@ -881,12 +881,12 @@ class LogShortPhoneTest {
     fun aRackOpenedLowOnTheScreenKeepsItsRowsName() {
         val identity = Identity(Vocabulary.starting())
         val day = LocalDate.of(2026, 11, 21)
-        val lines = listOf("chest press", "deadlift", "front squat", "tricep push-up", "bent over row", "shoulder press", "hammer curl").map { "* 8 x $it" }
+        val lines = listOf("chest press", "squat", "front squat", "tricep push-up", "bent over row", "shoulder press", "deadlift").map { "* 8 x $it" }
         val board = TodaysBoard.Lines(BookedClass("2G", day, day.atTime(9, 50), "Orange 60 Min 2G"), lines)
         val shown = Today.of(board, emptyList(), identity, Vocabulary.starting()) as Today.Showing
         compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown) }
-        compose.onNodeWithText("Log this class").performClick()
-        val row = "8 x hammer curl"
+        compose.onNodeWithText("Log this class").performScrollTo().performClick()
+        val row = "8 x deadlift"
         compose.onNodeWithContentDescription("$row: pick a weight").performScrollTo().performClick()
         // Whole, not a sliver under the top edge.
         compose.onNodeWithText(row).assertIsDisplayed()
