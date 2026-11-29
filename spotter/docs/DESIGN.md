@@ -485,7 +485,8 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
   push-up, a plank) has the same two (madCode, 2026-11-27): ticked, it is done with nothing
   held, kept in the log as a weight of 0, which is no part of what the coach reads or the
   scorecard grades; "changed" opens the rack for a weight that was added, logged like any
-  other. The sheet still gives that row no number afterwards, and says what was held last in
+  other. With no weight added, "changed" still shows the reps and what can be said of the
+  set (an easier version) at once, and saying it logs the row as done that way. The sheet still gives that row no number afterwards, and says what was held last in
   its why. A weight held for it does count for the wording that names a dumbbell
   ("dumbbell crunch" after a crunch done holding one), and isn't in the graded files. A line with a range ("8 - 10 x") has
   no tick: it shows a button for each count, in the board's own numbers, and the one tapped is

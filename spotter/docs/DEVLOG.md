@@ -20,6 +20,15 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Sunday 29 November 2026
+
+### A no-weight row shows its flags as soon as "Changed" is tapped
+- **Why:** madCode: on a push-up, "Changed" showed only the weight keys; "easier version"
+  appeared only after tapping other things. The flags were shown once something was logged
+  for the row, and on a row with no weight nothing is until it is ticked or a weight picked.
+- **Shipped:** on a row the sheet gives no weight, "Changed" shows the reps and the flags at
+  once; saying one logs the row as done with nothing held, that way.
+
 ## Saturday 28 November 2026
 
 ### Any weight can be typed, and the sheet still names a dumbbell

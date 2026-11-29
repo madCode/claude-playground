@@ -588,6 +588,23 @@ class LogScreenTest {
         assertEquals(spotter.coach.RowLog(53, 2, 8), saved!!.rows.values.single())
     }
 
+    // An easier push-up, with nothing held: "Changed" shows what can be said of the set at
+    // once, and saying it logs the row as done that way. No weight has to be picked first.
+    @Test
+    fun aBodyweightRowCanBeSaidToBeEasierStraightAway() {
+        var saved: LogDraft? = null
+        show(today(saturday)) { _, d -> saved = d }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x tricep push-up"
+        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
+        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("$row: easier version").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: done · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("less, $row: 8 reps").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(spotter.coach.RowLog(0, null, 7, easier = true), saved!!.rows.values.single())
+    }
+
     // A weight added to a push-up: "Changed" opens the same rack, and the row is then an
     // ordinary weighted one, asked one dumbbell or two. Ticked again, it is back to nothing held.
     @Test

@@ -249,7 +249,10 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                     Choice("Two", log.count == 2, "${row.shown}: two dumbbells") { onChange(log.copy(count = 2)) }
                 }
             }
-            if (open && log != null) Details(row, log, onChange)
+            // On a row with no weight there is nothing to pick first: what can be said of the
+            // set (an easier version, fewer reps) is there as soon as "Changed" is, and saying
+            // it logs the row as done that way.
+            (log ?: asListed?.takeIf { bare })?.let { if (open) Details(row, it, onChange) }
             // Last, so the first pick doesn't move the rack under the thumb.
             log?.let { Text("Logged: " + summary(it), fontSize = 15.sp, color = palette.ink, fontWeight = FontWeight.SemiBold) }
         }
