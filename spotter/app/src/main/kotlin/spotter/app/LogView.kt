@@ -249,10 +249,11 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                     Choice("Two", log.count == 2, "${row.shown}: two dumbbells") { onChange(log.copy(count = 2)) }
                 }
             }
-            // On a row with no weight there is nothing to pick first: what can be said of the
-            // set (an easier version, fewer reps) is there as soon as "Changed" is, and saying
-            // it logs the row as done that way.
-            (log ?: asListed?.takeIf { bare })?.let { if (open) Details(row, it, onChange) }
+            // What can be said of the set (an easier version, fewer reps) is there as soon as
+            // "Changed" is (madCode, 2026-11-29), not only once a weight is picked. Said first,
+            // it is said of the row as listed; where the sheet lists no weight, of the row done
+            // with nothing held. A weight picked after keeps it.
+            if (open) Details(row, log ?: asListed ?: RowLog(RowLog.NOTHING, null, LogDraft.picked(row, Rack.dumbbells.first()).reps), onChange)
             // Last, so the first pick doesn't move the rack under the thumb.
             log?.let { Text("Logged: " + summary(it), fontSize = 15.sp, color = palette.ink, fontWeight = FontWeight.SemiBold) }
         }
@@ -360,7 +361,16 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
         }
         // Something that isn't a dumbbell (a kettlebell at 26 or 53), or a dumbbell the rack
         // here doesn't list: typed, in pounds. Open by itself when that is what is logged.
-        Choice("Other weight", typing || offRack, "${row.shown}: another weight") { typing = !typing || offRack }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Done with nothing held, on any row (madCode, 2026-11-29): a squat the board
+            // lists with dumbbells, done without. Kept in the log, and no part of what the
+            // coach reads.
+            Choice("No weight", log != null && !log.held, "${row.shown}: no weight") {
+                typing = false; typed = ""
+                onChange((log ?: LogDraft.picked(row, Rack.dumbbells.first())).copy(lb = RowLog.NOTHING, count = null, rounds = null))
+            }
+            Choice("Other weight", typing || offRack, "${row.shown}: another weight") { typing = !typing || offRack }
+        }
         if (typing || offRack) {
             // Whole pounds, set with a button: logging as it is typed would log "2" on the
             // way to "26", and again on the way back.

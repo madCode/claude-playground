@@ -22,12 +22,16 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Sunday 29 November 2026
 
-### A no-weight row shows its flags as soon as "Changed" is tapped
+### "Changed" shows the flags at once, and any row can be done with no weight
 - **Why:** madCode: on a push-up, "Changed" showed only the weight keys; "easier version"
   appeared only after tapping other things. The flags were shown once something was logged
   for the row, and on a row with no weight nothing is until it is ticked or a weight picked.
-- **Shipped:** on a row the sheet gives no weight, "Changed" shows the reps and the flags at
-  once; saying one logs the row as done with nothing held, that way.
+- **Shipped:** "Changed" shows the reps and the flags at once on every row. Said before a
+  weight is picked, a flag is said of the row as listed; where the sheet lists no weight,
+  of the row done with nothing held. A weight picked after keeps it.
+- **Also** (madCode: "I should have the option to say I did bodyweight for an exercise"):
+  "No weight" beside "Other weight", on any row. A squat listed with dumbbells and done
+  without is in the log and in History, and no part of what the coach reads.
 
 ## Saturday 28 November 2026
 

@@ -38,6 +38,7 @@ import spotter.app.log.LogDatabase
 import spotter.app.today.Today
 import spotter.coach.BookedClass
 import spotter.coach.Identity
+import spotter.coach.Journal
 import spotter.coach.LogDraft
 import spotter.coach.Logging
 import androidx.compose.runtime.getValue
@@ -603,6 +604,40 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("less, $row: 8 reps").performScrollTo().performClick()
         compose.onNodeWithText("Save").performScrollTo().performClick()
         assertEquals(spotter.coach.RowLog(0, null, 7, easier = true), saved!!.rows.values.single())
+    }
+
+    // On a weighted row too, "Changed" shows what can be said at once: an easier version said
+    // first is said of the row as listed, and a weight picked after keeps it. And any row
+    // can be said to have been done with no weight.
+    @Test
+    fun aWeightedRowCanBeEasierOrDoneWithNoWeight() {
+        save(today(monday), LogDraft().with(today(monday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8)))
+        var saved: LogDraft? = null
+        show(today(saturday)) { _, d -> saved = d }
+        compose.onNodeWithText("Log this class").performClick()
+        val listed = "8 x deadlift"
+        compose.onNodeWithContentDescription("$listed: changed").performScrollTo().performClick()
+        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("$listed: easier version").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: 2×40 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$listed: 30 pounds").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: 2×30 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        // A row the sheet has no number for, done without the dumbbells.
+        val fresh = "8 x close grip chest press (explosive)"
+        compose.onNodeWithContentDescription("$fresh: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$fresh: no weight").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: done · 8 reps").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("One dumbbell or two?").assertCountEquals(0)
+        shoot("log-no-weight-key")
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(
+            setOf(spotter.coach.RowLog(30, 2, 8, easier = true), spotter.coach.RowLog(0, null, 8)),
+            saved!!.rows.values.toSet(),
+        )
+        // Saved, the row done with no weight is in the log and no part of the coach's history.
+        save(today(saturday), saved!!)
+        assertEquals(listOf(0, 30), Journal.live(log.entries()).filter { it.date == saturday }.map { it.lb }.sorted())
+        assertTrue(Journal.history(log.entries(), vocabulary).none { it.date == saturday && it.load.lb != 30 })
     }
 
     // A weight added to a push-up: "Changed" opens the same rack, and the row is then an
