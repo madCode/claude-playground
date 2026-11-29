@@ -1,6 +1,7 @@
 package spotter.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -494,8 +495,10 @@ private fun Flag(row: SheetRow, label: String, on: Boolean, onToggle: (Boolean) 
     ) {
         // The tick's room is kept when off, so a flag turning on doesn't push its neighbours
         // onto another line.
-        Text("✓ ", color = if (on) Color.Unspecified else Color.Transparent, modifier = Modifier.clearAndSetSemantics {})
-        Text(label)
+        Box(contentAlignment = Alignment.Center) {
+            Text("✓ $label", color = Color.Transparent, modifier = Modifier.clearAndSetSemantics {})
+            Text(if (on) "✓ $label" else label)
+        }
     }
 }
 
