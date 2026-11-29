@@ -9,6 +9,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.captureToImage
@@ -587,6 +590,44 @@ class LogScreenTest {
         compose.onNodeWithContentDescription(set).performScrollTo().performClick()
         compose.onNodeWithText("Save").performScrollTo().performClick()
         assertEquals(spotter.coach.RowLog(53, 2, 8), saved!!.rows.values.single())
+    }
+
+    // A pill is filled by what is logged, never by what is open: an open rack isn't a changed
+    // row, an open field isn't a typed weight, and only one weight control is on at a time.
+    // The field takes the keyboard on the tap that asks for it, a typed weight is counted in
+    // its own words, and a flag turning on leaves its neighbours where they were.
+    @Test
+    fun aPillIsFilledByWhatIsLogged() {
+        show(today(saturday)) { _, _ -> }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x deadlift"
+        fun at(what: String) = compose.onNodeWithContentDescription(what).fetchSemanticsNode().positionInRoot
+        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: changed").assertIsNotSelected()
+        compose.onNodeWithContentDescription("$row: no weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: changed").assertIsSelected()
+        compose.onNodeWithContentDescription("$row: another weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: weight in pounds").assertIsFocused()
+        compose.onNodeWithContentDescription("$row: another weight").assertIsNotSelected()
+        compose.onNodeWithContentDescription("$row: no weight").assertIsSelected()
+        compose.onNodeWithContentDescription("$row: weight in pounds").performTextReplacement("26")
+        compose.onNodeWithContentDescription("$row: set this weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: another weight").assertIsSelected()
+        compose.onNodeWithContentDescription("$row: no weight").assertIsNotSelected()
+        compose.onNodeWithContentDescription("$row: one weight").assertExists()
+        compose.onNodeWithContentDescription("$row: one dumbbell").assertDoesNotExist()
+        compose.onNodeWithContentDescription("$row: twinge").performScrollTo()
+        val before = listOf("felt hard", "twinge", "had to stop", "easier version").map { at("$row: $it") - at("$row: felt easy") }
+        compose.onNodeWithContentDescription("$row: felt easy").performClick()
+        compose.onNodeWithContentDescription("$row: felt easy").assertIsSelected()
+        assertEquals(before, listOf("felt hard", "twinge", "had to stop", "easier version").map { at("$row: $it") - at("$row: felt easy") })
+        // Closed again, the row is still a changed one.
+        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: changed").assertIsSelected()
+        // A row the sheet has no number for has nothing to tick, so its one button says what it does.
+        val fresh = "8 x close grip chest press (explosive)"
+        compose.onNode(hasContentDescription("$fresh: changed") and hasText("Pick weight")).assertExists()
+        compose.onNode(hasContentDescription("8 x tricep push-up: changed") and hasText("Changed")).assertExists()
     }
 
     // An easier push-up, with nothing held: "Changed" shows what can be said of the set at

@@ -22,6 +22,21 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Sunday 29 November 2026
 
+### The Log screen's pills say what is logged
+- **Why:** a fresh reviewer walked every screen (madCode: "make sure all the clicking is
+  streamlined and all the UI elements are visible when it makes sense"). On the Log screen:
+  "Changed" was filled when the rack was open, not when the row was changed; "No weight" and
+  "Other weight" could both be filled; a flag turning on grew a tick and pushed its
+  neighbours onto another line; a typed kettlebell was asked "One dumbbell or two?"; a row
+  with nothing to tick offered only "Changed".
+- **Shipped:** every pill is filled by what is logged. A flag keeps room for its tick. "Other
+  weight" puts the keyboard up. A weight the rack doesn't list is asked "One weight or two?".
+  A row with no number says "Pick weight". A row with no weight says "If you held a
+  dumbbell".
+- **Left:** "✓ as listed" tapped after "Easier version" still drops the flag: it means "as
+  listed after all". The rest of the pass (Save in reach, Back keeping the draft, steadier
+  rows) comes in its own PRs.
+
 ### "Changed" shows the flags at once, and any row can be done with no weight
 - **Why:** madCode: on a push-up, "Changed" showed only the weight keys; "easier version"
   appeared only after tapping other things. The flags were shown once something was logged
