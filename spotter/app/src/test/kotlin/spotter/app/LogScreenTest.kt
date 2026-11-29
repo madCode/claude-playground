@@ -305,6 +305,18 @@ class LogScreenTest {
         compose.onNodeWithText("Logged: 2×50 · 8 reps").performScrollTo().assertIsDisplayed()
     }
 
+    // The rack of a row low on the screen opens off its bottom: the tap that opens it brings
+    // it, and what can be said of the set, into view.
+    @Test
+    fun theRackComesIntoViewWhenItOpens() {
+        show(today(saturday)) { _, _ -> }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x tricep push-up"
+        compose.onNodeWithContentDescription("$row: changed").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("$row: 50 pounds").assertIsDisplayed()
+        compose.onNodeWithContentDescription("$row: easier version").assertIsDisplayed()
+    }
+
     // Save is in reach without scrolling, and says how far along the log is. Closing the log,
     // or the phone's Back, keeps what was entered: the sheet offers to continue, through the
     // app being killed too, and only "Discard" or a save lets go of it.
@@ -453,7 +465,7 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performScrollTo().performClick()
         compose.onAllNodesWithText("+ Each round").assertCountEquals(1)
         compose.onNodeWithContentDescription("$ladder: a weight for each round").performScrollTo().performClick()
-        compose.onNodeWithText("Round 2 · 8 reps").assertIsDisplayed()
+        compose.onNodeWithText("Round 2 · 8 reps").performScrollTo().assertIsDisplayed()
         // "One weight" goes back to the rack, at the heaviest round's.
         compose.onNodeWithContentDescription("more, $ladder: round 3, 20 pounds").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$ladder: one weight").performScrollTo().performClick()

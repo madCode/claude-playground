@@ -500,7 +500,7 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
   "changed" logs nothing until a weight is picked, and the count comes
   from the row's words, the sheet's number or the last log. Failing those the row asks "One
   dumbbell or two?", with the lift's usual number already chosen where the list has one, and
-  keeps the question on show so it changes in one tap. Tapping "changed" again closes the rack. With "felt easy / hard", "twinge", "had to stop"
+  keeps the question on show so it changes in one tap. Tapping "changed" again closes the rack. The tap that opens it scrolls it into view, on a row low on the screen. With "felt easy / hard", "twinge", "had to stop"
   and "easier version" one tap away. A row with no number yet has only that button, which says "Pick weight". A weight the rack doesn't list is asked "One weight or two?". Untouched rows
   stay unlogged, never "skipped". A row ticked as listed shows "Felt easy" beside the tick, one
   tap, since it is what lets a weight go up after one session. Save sits in a bar above the tabs, in reach however long the class is, beside how many rows are logged ("5 of 12"); the bar gives way to the keyboard, as the tabs do. "Close" in that bar, or the phone's Back, leaves the log with what was entered kept: the sheet then says "Continue logging", with "Discard" beside it, until it is saved or thrown away, through rotation and the app being killed by Android. Each class keeps its own, so a look at one class's log leaves the other's. It is kept with the screen, not on disk: swiping the app away, or Back from the sheet on Android 11 and older, lets go of it. Save writes events (`Logging` in the coach, one transaction):
