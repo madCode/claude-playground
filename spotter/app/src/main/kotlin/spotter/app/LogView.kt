@@ -218,11 +218,13 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
     // Open while being changed; a row ticked as listed needs nothing more.
     var open by rememberSaveable(row.id) { mutableStateOf(log != null && !listed) }
     // The rack opens under the button, which on a row low on the screen is off its bottom:
-    // the tap that opens it brings it into view. Not a rack that is open when the log is.
+    // the tap that opens it brings the row into view. The whole row, so that where it is
+    // taller than the screen its name and the button stay on show and the rack runs off the
+    // bottom. Not a rack that is open when the log is.
     var opened by remember { mutableStateOf(false) }
     val rack = remember { BringIntoViewRequester() }
     LaunchedEffect(opened) { if (opened) { rack.bringIntoView(); opened = false } }
-    Surface(color = palette.card, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = palette.card, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(rack)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(row.shown, fontSize = 17.sp, color = palette.ink, modifier = Modifier.weight(1f))
@@ -274,7 +276,7 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                     Quiet("Remove", "${row.shown}: remove", onRemove)
                 }
             }
-            if (open) Column(Modifier.bringIntoViewRequester(rack), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (open) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Editor(row, log, onChange)
                 // What can be said of the set (an easier version, fewer reps) is there as soon as
                 // "Changed" is (madCode, 2026-11-29), not only once a weight is picked. Said first,

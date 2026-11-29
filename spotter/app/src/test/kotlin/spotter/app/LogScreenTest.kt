@@ -868,3 +868,30 @@ class LogNarrowPhoneTest {
         }
     }
 }
+
+// On a short phone a row with its rack open is nearly the screen: brought into view, it keeps
+// its name and the button that was tapped on show, with the rack under them.
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h640dp-xhdpi")
+class LogShortPhoneTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun aRackOpenedLowOnTheScreenKeepsItsRowsName() {
+        val identity = Identity(Vocabulary.starting())
+        val day = LocalDate.of(2026, 11, 21)
+        val lines = listOf("chest press", "deadlift", "front squat", "tricep push-up", "bent over row", "shoulder press", "hammer curl").map { "* 8 x $it" }
+        val board = TodaysBoard.Lines(BookedClass("2G", day, day.atTime(9, 50), "Orange 60 Min 2G"), lines)
+        val shown = Today.of(board, emptyList(), identity, Vocabulary.starting()) as Today.Showing
+        compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown) }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x hammer curl"
+        compose.onNodeWithContentDescription("$row: pick a weight").performScrollTo().performClick()
+        // Whole, not a sliver under the top edge.
+        compose.onNodeWithText(row).assertIsDisplayed()
+        val button = compose.onNodeWithContentDescription("$row: pick a weight").assertIsDisplayed().fetchSemanticsNode()
+        assertEquals(button.size.height.toFloat(), button.boundsInRoot.height)
+        compose.onNodeWithContentDescription("$row: 3 pounds").assertIsDisplayed()
+    }
+}
