@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.Stable
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import spotter.app.today.Today
 import spotter.coach.LogDraft
@@ -75,7 +76,7 @@ fun TodayView(
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Only a class with something to log is worth the top of the screen.
-        earlier?.takeIf { it.sheet.rows.any(LogDraft::loggable) || it.strays.isNotEmpty() || it.logged.isNotEmpty() }?.let { EarlierClass(it, session.waiting(it), session::discard) { start(it) } }
+        earlier?.takeIf { it.sheet.rows.any(LogDraft::loggable) || it.strays.isNotEmpty() || it.logged.isNotEmpty() }?.let { EarlierClass(it, session.waiting(it), { session.discard(it) }) { start(it) } }
         TodayBody(today, onAllowCalendar, onPast, hasPast, session) { start(it) }
     }
 }
@@ -130,51 +131,65 @@ private fun TodayBody(today: Today, onAllowCalendar: () -> Unit, onPast: (Readin
             ) { Text("Allow the calendar") }
         }
         is Today.Nothing -> Text(today.reason, fontSize = 17.sp, color = palette.ink, modifier = Modifier.semantics { heading() })
-        is Today.Showing -> SheetView(today, onPast, hasPast, session.waiting(today), session::discard) { onLog(today) }
+        is Today.Showing -> SheetView(today, onPast, hasPast, session.waiting(today), { session.discard(today) }) { onLog(today) }
     }
 }
 
 /**
- * Which class is being logged, what has been entered, and whether the log is on screen. Saved
- * with the screen, so a half-logged class survives rotation and the app being killed; and kept
- * when the log is closed without saving, so Back or a look at the sheet doesn't lose it. Tied
- * to the class by name: should another class replace it mid-log, its rows aren't saved under
- * the other class's date.
+ * Which class's log is on screen, and what has been entered for each class. Saved with the
+ * screen, so a half-logged class survives rotation and the app being killed; and kept when the
+ * log is closed without saving, so Back or a look at the sheet doesn't lose it. Kept by class
+ * (its date and name): one class's rows are never saved under another's date, and opening one
+ * class's log leaves what was entered for the other.
  */
 @Stable
-class LogSession(forClass: String? = null, open: Boolean = false, draft: LogDraft = LogDraft()) {
-    private var forClass by mutableStateOf(forClass)
+class LogSession(open: String? = null, kept: Map<String, Kept> = emptyMap()) {
+    /** What is entered for a class, and what its log held when it was opened. */
+    @Serializable
+    data class Kept(val draft: LogDraft, val from: LogDraft)
+
     private var open by mutableStateOf(open)
-    var draft by mutableStateOf(draft)
+    private var kept by mutableStateOf(kept)
 
     private fun name(s: Today.Showing) = "${s.date} ${s.className}"
 
+    /** What is entered for the class whose log is on screen. */
+    var draft: LogDraft
+        get() = kept[open]?.draft ?: LogDraft()
+        set(value) { open?.let { name -> kept[name]?.let { kept = kept + (name to it.copy(draft = value)) } } }
+
     /** Opens the log for a class: where it was left, or from what is saved. */
     fun start(s: Today.Showing) {
-        if (!waiting(s)) draft = LogDraft.from(s.sheet, s.logged)
-        forClass = name(s)
-        open = true
+        if (!waiting(s)) LogDraft.from(s.sheet, s.logged).let { kept = kept + (name(s) to Kept(it, it)) }
+        open = name(s)
     }
 
-    /** Whether something was entered for this class and neither saved nor discarded. */
-    fun waiting(s: Today.Showing) = forClass == name(s) && draft != LogDraft.from(s.sheet, s.logged)
+    /**
+     * Whether something was entered for this class and neither saved nor discarded. Against
+     * what the log held when it was opened, not what it holds now: a board that changes under
+     * a closed log mustn't make it look begun.
+     */
+    fun waiting(s: Today.Showing) = kept[name(s)]?.let { it.draft != it.from } == true
 
     /**
      * The class whose log is on screen, if any. The earlier one first: just after a save both
      * can briefly be the same class, and it is the one that carries the fresh log.
      */
     fun showing(earlier: Today.Showing?, today: Today): Today.Showing? =
-        if (!open) null else listOfNotNull(earlier, today as? Today.Showing).firstOrNull { name(it) == forClass }
+        listOfNotNull(earlier, today as? Today.Showing).firstOrNull { name(it) == open }
 
-    fun close() { open = false }
+    fun close() { open = null }
 
-    /** Saved or thrown away: nothing is entered for any class. */
-    fun discard() { forClass = null; open = false; draft = LogDraft() }
+    /** Saved or thrown away: nothing is entered for this class. */
+    fun discard(s: Today.Showing) {
+        if (open == name(s)) open = null
+        kept = kept - name(s)
+    }
 
     companion object {
-        val saver = listSaver<LogSession, Any?>(
-            save = { listOf(it.forClass, it.open, Json.encodeToString(it.draft)) },
-            restore = { LogSession(it[0] as String?, it[1] as Boolean, Json.decodeFromString(it[2] as String)) },
+        val saver = listSaver<LogSession, String?>(
+            save = { listOf(it.open, Json.encodeToString(it.kept)) },
+            restore = { LogSession(it[0], Json.decodeFromString(it[1]!!)) },
         )
     }
 }

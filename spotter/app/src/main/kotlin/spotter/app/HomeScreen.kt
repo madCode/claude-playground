@@ -323,7 +323,7 @@ fun HomeScreen(
                             shown, session.draft,
                             onSave = {
                                 val draft = session.draft
-                                session.discard()
+                                session.discard(it)
                                 saves++
                                 onSaveLog(shown, draft)
                             },

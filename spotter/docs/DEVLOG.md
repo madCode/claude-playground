@@ -29,6 +29,12 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 - **Shipped:** a bar above the tabs with Save, "5 of 12 logged" and "Close". Close and Back
   go to the sheet and keep what was entered; the sheet says "Continue logging" with
   "Discard" beside it. A save shows the sheet from its top, where the logged lines are.
+- **Review caught:** with an earlier class and today's both to log, opening one's log
+  threw away what was kept for the other; and a log opened and closed untouched looked
+  begun once the board or the saved log changed under it. Each class now keeps its own, and
+  "begun" is judged against what the log held when it was opened. The count wrapped to
+  four lines at the largest text on a narrow phone, and the keyboard stayed over Save after
+  a typed weight.
 - **Not built:** "All as listed". It would tick rows that were skipped, and the rule so far
   is that an untouched row wasn't done: madCode's call.
 

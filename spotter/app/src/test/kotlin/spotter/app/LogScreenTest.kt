@@ -320,9 +320,9 @@ class LogScreenTest {
         }
         compose.onNodeWithText("Log this class").performClick()
         compose.onNodeWithText("Save").assertIsDisplayed()
-        compose.onNodeWithText("0 of 3 logged").assertIsDisplayed()
+        compose.onNodeWithText("0 of 3").assertIsDisplayed()
         compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").performScrollTo().performClick()
-        compose.onNodeWithText("1 of 3 logged").assertIsDisplayed()
+        compose.onNodeWithText("1 of 3").assertIsDisplayed()
         shoot("log-save-bar")
         compose.runOnUiThread { back!!.onBackPressed() }
         compose.onNodeWithText("Save").assertDoesNotExist()
@@ -346,6 +346,33 @@ class LogScreenTest {
         compose.onNodeWithText("Save").performClick()
         assertEquals(1, saved!!.rows.size)
         compose.onNodeWithText("Continue logging").assertDoesNotExist()
+    }
+
+    // Two classes can each be half logged: a look at one's log doesn't lose the other's. And
+    // a log opened and closed with nothing entered isn't begun, even when what is saved for the
+    // class changes under it afterwards.
+    @Test
+    fun aKeptLogIsItsOwnClasss() {
+        var next by androidx.compose.runtime.mutableStateOf(today(saturday.plusDays(1)))
+        compose.setContent {
+            HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = next, earlier = today(saturday))
+        }
+        compose.onNodeWithContentDescription("Log 2G · Sat 21 Nov · 9:50").performClick()
+        compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Close the log, keeping what was entered").performClick()
+        compose.onNodeWithText("Continue logging 2G · Sat 21 Nov · 9:50").assertIsDisplayed()
+        compose.onNodeWithText("Log this class").performScrollTo().performClick()
+        compose.onNodeWithText("Log · 2G · Sun 22 Nov · 9:50").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close the log, keeping what was entered").performClick()
+        compose.onNodeWithText("Continue logging 2G · Sat 21 Nov · 9:50").assertIsDisplayed()
+        compose.onNodeWithText("Continue logging").assertDoesNotExist()
+        // Sunday's class gains a saved row while its untouched log is closed.
+        save(next, LogDraft().with(next.sheet.rows[2].id, spotter.coach.RowLog(0, null, 8)))
+        next = today(saturday.plusDays(1))
+        compose.onNodeWithText("Change the log (1 logged)").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Continue logging").assertDoesNotExist()
+        compose.onNodeWithText("Continue logging 2G · Sat 21 Nov · 9:50").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").assertIsSelected()
     }
 
     // The next class replacing this one mid-log starts that class's screen afresh, rather than
