@@ -313,7 +313,7 @@ class LogScreenTest {
         var saved: LogDraft? = null
         compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown, onSaveLog = { _, d -> saved = d }) }
         compose.onNodeWithText("Log this class").performClick()
-        compose.onNodeWithContentDescription("8 x deadlift: changed").performClick()
+        compose.onNodeWithContentDescription("8 x deadlift: pick a weight").performClick()
         compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performClick()
         // A new row starts at the lift's usual number, and the question stays to change it in
         // one tap: it is a guess, not something anyone said.
@@ -375,11 +375,11 @@ class LogScreenTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown, onSaveLog = { _, d -> saved = d }) }
         compose.onNodeWithText("Log this class").performClick()
-        compose.onNodeWithContentDescription("$ladder: changed").performClick()
+        compose.onNodeWithContentDescription("$ladder: pick a weight").performClick()
         // Offered once there is a weight for round one to start from, and only on a ladder.
         compose.onNodeWithText("+ Each round").assertDoesNotExist()
         compose.onNodeWithContentDescription("$ladder: 20 pounds").performClick()
-        compose.onNodeWithContentDescription("8 x deadlift: changed").performClick()
+        compose.onNodeWithContentDescription("8 x deadlift: pick a weight").performClick()
         compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performClick()
         compose.onAllNodesWithText("+ Each round").assertCountEquals(1)
         compose.onNodeWithContentDescription("$ladder: a weight for each round").performClick()
@@ -438,7 +438,7 @@ class LogScreenTest {
         compose.onNodeWithText(field).performImeAction()
         compose.onNodeWithText("Added by you").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("That doesn't read as an exercise", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("10 x hammer curl: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("10 x hammer curl: pick a weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("10 x hammer curl: 15 pounds").performScrollTo().performClick()
         compose.onNodeWithContentDescription("10 x hammer curl: two dumbbells").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×15 · 10 reps").performScrollTo().assertIsDisplayed()
@@ -459,7 +459,7 @@ class LogScreenTest {
         // A second one takes the next id, not the logged one's.
         compose.onNodeWithText(field).performScrollTo().performTextInput("8 x goblet squat")
         compose.onNodeWithText("Add an exercise").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("8 x goblet squat: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x goblet squat: pick a weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("8 x goblet squat: 30 pounds").performScrollTo().performClick()
         // One added by mistake is taken back, with what was entered; a saved one has no "Remove".
         compose.onNodeWithText(field).performScrollTo().performTextInput("8 x front squat")
@@ -467,7 +467,7 @@ class LogScreenTest {
         // The row after it keeps its rack open when the one above goes.
         compose.onNodeWithText(field).performScrollTo().performTextInput("8 x sumo squat")
         compose.onNodeWithText("Add an exercise").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("8 x sumo squat: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x sumo squat: pick a weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("8 x front squat: remove").performScrollTo().performClick()
         compose.onNodeWithText("8 x front squat").assertDoesNotExist()
         compose.onNodeWithContentDescription("8 x sumo squat: 30 pounds").performScrollTo().assertIsDisplayed()
@@ -516,7 +516,7 @@ class LogScreenTest {
         shoot("sheet-earlier")
         compose.onNodeWithContentDescription("Log 2G · Sat 21 Nov · 9:50").performClick()
         compose.onNodeWithText("Log · 2G · Sat 21 Nov · 9:50").assertIsDisplayed()
-        compose.onNodeWithContentDescription("8 x deadlift: changed").performClick()
+        compose.onNodeWithContentDescription("8 x deadlift: pick a weight").performClick()
         compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performClick()
         compose.onNodeWithText("Save").performScrollTo().performClick()
         assertEquals(saturday, saved!!.first.date)
@@ -567,7 +567,7 @@ class LogScreenTest {
         val row = "8 x deadlift"
         val field = "$row: weight in pounds"
         val set = "$row: set this weight"
-        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: pick a weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$row: another weight").performScrollTo().performClick()
         for (wrong in listOf("999", "12.5", "2")) {
             compose.onNodeWithContentDescription(field).performScrollTo().performTextReplacement(wrong)
@@ -602,10 +602,10 @@ class LogScreenTest {
         compose.onNodeWithText("Log this class").performClick()
         val row = "8 x deadlift"
         fun at(what: String) = compose.onNodeWithContentDescription(what).fetchSemanticsNode().positionInRoot
-        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("$row: changed").assertIsNotSelected()
+        compose.onNodeWithContentDescription("$row: pick a weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: pick a weight").assertIsNotSelected()
         compose.onNodeWithContentDescription("$row: no weight").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("$row: changed").assertIsSelected()
+        compose.onNodeWithContentDescription("$row: pick a weight").assertIsSelected()
         compose.onNodeWithContentDescription("$row: another weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$row: weight in pounds").assertIsFocused()
         compose.onNodeWithContentDescription("$row: another weight").assertIsNotSelected()
@@ -614,7 +614,8 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("$row: set this weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$row: another weight").assertIsSelected()
         compose.onNodeWithContentDescription("$row: no weight").assertIsNotSelected()
-        compose.onNodeWithContentDescription("$row: one weight").assertExists()
+        compose.onNodeWithText("One weight or two?").assertExists()
+        compose.onNodeWithContentDescription("$row: one of that weight").assertExists()
         compose.onNodeWithContentDescription("$row: one dumbbell").assertDoesNotExist()
         compose.onNodeWithContentDescription("$row: twinge").performScrollTo()
         val before = listOf("felt hard", "twinge", "had to stop", "easier version").map { at("$row: $it") - at("$row: felt easy") }
@@ -622,12 +623,14 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("$row: felt easy").assertIsSelected()
         assertEquals(before, listOf("felt hard", "twinge", "had to stop", "easier version").map { at("$row: $it") - at("$row: felt easy") })
         // Closed again, the row is still a changed one.
-        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("$row: changed").assertIsSelected()
+        compose.onNodeWithContentDescription("$row: pick a weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: pick a weight").assertIsSelected()
         // A row the sheet has no number for has nothing to tick, so its one button says what it does.
         val fresh = "8 x close grip chest press (explosive)"
-        compose.onNode(hasContentDescription("$fresh: changed") and hasText("Pick weight")).assertExists()
-        compose.onNode(hasContentDescription("8 x tricep push-up: changed") and hasText("Changed")).assertExists()
+        compose.onNode(hasContentDescription("$fresh: pick a weight") and hasText("Pick weight")).assertExists()
+        // A row with no weight asks for one only if one was held.
+        compose.onNodeWithContentDescription("8 x tricep push-up: changed").performScrollTo().performClick()
+        compose.onNodeWithText("If you held a dumbbell, lb.").assertExists()
     }
 
     // An easier push-up, with nothing held: "Changed" shows what can be said of the set at
@@ -679,7 +682,7 @@ class LogScreenTest {
         compose.onNodeWithText("Logged: 2×30 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
         // A row the sheet has no number for, done without the dumbbells.
         val fresh = "8 x close grip chest press (explosive)"
-        compose.onNodeWithContentDescription("$fresh: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$fresh: pick a weight").performScrollTo().performClick()
         // A weight picked after "No weight" is a fresh pick, with the count a pick has.
         compose.onNodeWithContentDescription("$listed: no weight").performScrollTo().performClick()
         compose.onNodeWithText("Logged: done · 8 reps · easier version").performScrollTo().assertIsDisplayed()
@@ -744,7 +747,7 @@ class LogLargeTextTest {
         val shown = Today.of(board, emptyList(), identity, Vocabulary.starting()) as Today.Showing
         compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown) }
         compose.onNodeWithText("Log this class").performClick()
-        compose.onNodeWithContentDescription("8 x close grip chest press (explosive): changed").performClick()
+        compose.onNodeWithContentDescription("8 x close grip chest press (explosive): pick a weight").performClick()
         compose.onNodeWithContentDescription("8 x close grip chest press (explosive): 10 pounds").performClick()
         // The field for an exercise the board missed, and its button, are whole too.
         for (text in listOf("Exercise, as the board says it", "Add an exercise")) {
@@ -774,7 +777,7 @@ class LogNarrowPhoneTest {
         val shown = Today.of(board, emptyList(), identity, Vocabulary.starting()) as Today.Showing
         compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown) }
         compose.onNodeWithText("Log this class").performClick()
-        compose.onNodeWithContentDescription("8 x deadlift: changed").performClick()
+        compose.onNodeWithContentDescription("8 x deadlift: pick a weight").performClick()
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
         for (lb in spotter.coach.Rack.dumbbells) {
             val key = compose.onNodeWithContentDescription("8 x deadlift: $lb pounds").performScrollTo().fetchSemanticsNode().boundsInRoot

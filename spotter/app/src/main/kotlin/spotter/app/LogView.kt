@@ -38,6 +38,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -232,7 +234,9 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                 // Opens the rack, and closes it again. Nothing is logged until a weight is picked,
                 // so it is filled by what is logged, like every choice here, not by being open.
                 // Where the sheet has no weight to tick, picking one is all there is to do.
-                Choice(if (asListed == null && counts == null) "Pick weight" else "Changed", log != null && !listed, "${row.shown}: changed") { open = !open }
+                // Whether the rack is open is said to TalkBack as expanded or collapsed.
+                val pick = asListed == null
+                Choice(if (pick) "Pick weight" else "Changed", log != null && !listed, "${row.shown}: ${if (pick) "pick a weight" else "changed"}", expanded = open) { open = !open }
                 // One tap beside the tick: it is what lets a weight go up after one session.
                 if (listed && !open) {
                     if (bare) Flag(row, "Felt hard", log!!.hard) { onChange(log.copy(hard = it)) }
@@ -262,8 +266,8 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                 val bells = log.lb in Rack.dumbbells
                 if (log.count == null || guessed) Text(if (bells) "One dumbbell or two?" else "One weight or two?", fontSize = 15.sp, color = palette.ink)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice(if (bells) "One dumbbell" else "One", log.count == 1, "${row.shown}: one ${if (bells) "dumbbell" else "weight"}") { onChange(log.copy(count = 1)) }
-                    Choice("Two", log.count == 2, "${row.shown}: two ${if (bells) "dumbbells" else "weights"}") { onChange(log.copy(count = 2)) }
+                    Choice(if (bells) "One dumbbell" else "One", log.count == 1, "${row.shown}: one ${if (bells) "dumbbell" else "of that weight"}") { onChange(log.copy(count = 1)) }
+                    Choice("Two", log.count == 2, "${row.shown}: two ${if (bells) "dumbbells" else "of that weight"}") { onChange(log.copy(count = 2)) }
                 }
             }
             // Last, so the first pick doesn't move the rack under the thumb.
@@ -283,13 +287,13 @@ private fun StrayView(stray: JournalEntry, cleared: Boolean, spoken: String, onT
                 color = palette.ink,
                 fontWeight = FontWeight.SemiBold,
             )
-            Choice("Clear", cleared, spoken, onToggle)
+            Choice("Clear", cleared, spoken, onClick = onToggle)
         }
     }
 }
 
 @Composable
-private fun Choice(label: String, selected: Boolean, spoken: String, onClick: () -> Unit) {
+private fun Choice(label: String, selected: Boolean, spoken: String, expanded: Boolean? = null, onClick: () -> Unit) {
     // One button whose look changes, not two swapped: TalkBack keeps its place on a tap, and
     // hears "selected" as a state.
     OutlinedButton(
@@ -298,6 +302,11 @@ private fun Choice(label: String, selected: Boolean, spoken: String, onClick: ()
         modifier = Modifier.heightIn(min = 48.dp).semantics {
             contentDescription = spoken
             this.selected = selected
+            when (expanded) {
+                true -> collapse { onClick(); true }
+                false -> expand { onClick(); true }
+                null -> {}
+            }
         },
     ) { Text(label) }
 }
