@@ -178,7 +178,11 @@ class LogSession(open: String? = null, kept: Map<String, Kept> = emptyMap()) {
     fun showing(earlier: Today.Showing?, today: Today): Today.Showing? =
         listOfNotNull(earlier, today as? Today.Showing).firstOrNull { name(it) == open }
 
-    fun close() { open = null }
+    /** Leaves the log, keeping what was entered. One left untouched has nothing to keep. */
+    fun close() {
+        open?.let { name -> if (kept[name]?.let { it.draft == it.from } == true) kept = kept - name }
+        open = null
+    }
 
     /** Saved or thrown away: nothing is entered for this class. */
     fun discard(s: Today.Showing) {
