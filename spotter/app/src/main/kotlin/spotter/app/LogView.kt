@@ -1,6 +1,7 @@
 package spotter.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,6 +24,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +33,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -223,8 +231,12 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                         onChange(if (bare) asListed.copy(hard = listed && log?.hard == true) else asListed.copy(count = said(asListed), easy = listed && log?.easy == true))
                     }
                 }
-                // Opens the rack, and closes it again. Nothing is logged until a weight is picked.
-                Choice("Changed", open && !listed, "${row.shown}: changed") { open = !open }
+                // Opens the rack, and closes it again. Nothing is logged until a weight is picked,
+                // so it is filled by what is logged, like every choice here, not by being open.
+                // Where the sheet has no weight to tick, picking one is all there is to do.
+                // Whether the rack is open is said to TalkBack as expanded or collapsed.
+                val pick = asListed == null
+                Choice(if (pick) "Pick weight" else "Changed", log != null && !listed, "${row.shown}: ${if (pick) "pick a weight" else "changed"}", expanded = open) { open = !open }
                 // One tap beside the tick: it is what lets a weight go up after one session.
                 if (listed && !open) {
                     if (bare) Flag(row, "Felt hard", log!!.hard) { onChange(log.copy(hard = it)) }
@@ -250,10 +262,12 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
             val guessed = LogDraft.guessed(row)
             // Only of something held: a push-up ticked as listed has no dumbbells to count.
             if (log != null && log.held && (open || log.count == null || guessed)) {
-                if (log.count == null || guessed) Text("One dumbbell or two?", fontSize = 15.sp, color = palette.ink)
+                // A typed weight may be a kettlebell: the count is asked the same, in its words.
+                val bells = log.lb in Rack.dumbbells
+                if (log.count == null || guessed) Text(if (bells) "One dumbbell or two?" else "One weight or two?", fontSize = 15.sp, color = palette.ink)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice("One dumbbell", log.count == 1, "${row.shown}: one dumbbell") { onChange(log.copy(count = 1)) }
-                    Choice("Two", log.count == 2, "${row.shown}: two dumbbells") { onChange(log.copy(count = 2)) }
+                    Choice(if (bells) "One dumbbell" else "One", log.count == 1, "${row.shown}: one ${if (bells) "dumbbell" else "of that weight"}") { onChange(log.copy(count = 1)) }
+                    Choice("Two", log.count == 2, "${row.shown}: two ${if (bells) "dumbbells" else "of that weight"}") { onChange(log.copy(count = 2)) }
                 }
             }
             // Last, so the first pick doesn't move the rack under the thumb.
@@ -273,13 +287,13 @@ private fun StrayView(stray: JournalEntry, cleared: Boolean, spoken: String, onT
                 color = palette.ink,
                 fontWeight = FontWeight.SemiBold,
             )
-            Choice("Clear", cleared, spoken, onToggle)
+            Choice("Clear", cleared, spoken, onClick = onToggle)
         }
     }
 }
 
 @Composable
-private fun Choice(label: String, selected: Boolean, spoken: String, onClick: () -> Unit) {
+private fun Choice(label: String, selected: Boolean, spoken: String, expanded: Boolean? = null, onClick: () -> Unit) {
     // One button whose look changes, not two swapped: TalkBack keeps its place on a tap, and
     // hears "selected" as a state.
     OutlinedButton(
@@ -288,6 +302,11 @@ private fun Choice(label: String, selected: Boolean, spoken: String, onClick: ()
         modifier = Modifier.heightIn(min = 48.dp).semantics {
             contentDescription = spoken
             this.selected = selected
+            when (expanded) {
+                true -> collapse { onClick(); true }
+                false -> expand { onClick(); true }
+                null -> {}
+            }
         },
     ) { Text(label) }
 }
@@ -329,7 +348,7 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
             ) { Text("One weight") }
             return@Column
         }
-        Text("Heaviest dumbbell, lb.$last", fontSize = 15.sp, color = palette.muted)
+        Text((if (LogDraft.bare(row)) "If you held a dumbbell, lb." else "Heaviest dumbbell, lb.") + last, fontSize = 15.sp, color = palette.muted)
         // The whole rack, one tap each: thirteen weights are quicker to hit than to step to.
         // A weight for the row. Over one logged with nothing held it is a fresh pick, with the
         // count a pick has, keeping the reps and what was said.
@@ -341,6 +360,10 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
         val offRack = log != null && log.held && log.lb !in Rack.dumbbells
         var typing by rememberSaveable(row.id) { mutableStateOf(offRack) }
         var typed by rememberSaveable(row.id) { mutableStateOf(if (offRack) "${log!!.lb}" else "") }
+        // The keyboard comes up on the tap that asks for the field, not when the field is
+        // there because the class was logged at such a weight.
+        var asked by remember { mutableStateOf(false) }
+        val focus = remember { FocusRequester() }
         // Narrow keys, as many across as stay wide enough for a thumb: two rows on most phones.
         BoxWithConstraints {
             val fit = ((maxWidth + RACK_GAP) / (48.dp + RACK_GAP)).toInt().coerceIn(1, RACK_ACROSS)
@@ -380,8 +403,10 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
             }
             // The field opens on a tap, or with a class logged at such a weight; not by itself
             // under the thumb when a flag logs a row as listed at a bell's weight.
-            Choice("Other weight", typing || offRack, "${row.shown}: another weight") {
+            // Filled when such a weight is logged; until then the open field says it was tapped.
+            Choice("Other weight", offRack, "${row.shown}: another weight") {
                 typing = !typing || offRack
+                asked = typing
                 if (offRack && typed.isEmpty()) typed = "${log!!.lb}"
             }
         }
@@ -390,6 +415,7 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
             // way to "26", and again on the way back.
             val lb = typed.toIntOrNull()?.takeIf { it in MIN_TYPED_LB..MAX_TYPED_LB }
             fun set() { lb?.let { onChange(weigh(it)) } }
+            LaunchedEffect(asked) { if (asked) { focus.requestFocus(); asked = false } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = typed,
@@ -399,7 +425,7 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { set() }),
-                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 160.dp).semantics { contentDescription = "${row.shown}: weight in pounds" },
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 160.dp).focusRequester(focus).semantics { contentDescription = "${row.shown}: weight in pounds" },
                 )
                 Button(
                     onClick = ::set,
@@ -475,7 +501,14 @@ private fun Flag(row: SheetRow, label: String, on: Boolean, onToggle: (Boolean) 
             contentDescription = "${row.shown}: ${label.lowercase()}"
             selected = on
         },
-    ) { Text(if (on) "✓ $label" else label) }
+    ) {
+        // The tick's room is kept when off, so a flag turning on doesn't push its neighbours
+        // onto another line.
+        Box(contentAlignment = Alignment.Center) {
+            Text("✓ $label", color = Color.Transparent, modifier = Modifier.clearAndSetSemantics {})
+            Text(if (on) "✓ $label" else label)
+        }
+    }
 }
 
 private const val RACK_ACROSS = 7

@@ -496,12 +496,12 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
   saved at the sheet's number, so no reps are logged that weren't seen (a range wider than seven
   counts shows its two ends; an odd total keeps the tick). On a row being changed, a count sets
   that set's reps and leaves its weight alone. "Changed": the heaviest
-  dumbbell picked from the whole rack in one tap, or "Other weight", a whole number of pounds typed and set, for anything the rack doesn't list (a kettlebell; 3 to 150) (narrow keys, as many across as stay wide enough to hit: two rows on most phones), one or two, and reps on a stepper. Choices and what is said of a set are the same pill, filled or tinted when on; Clear and Remove are plain words, so undoing doesn't compete with doing. Opening
+  dumbbell picked from the whole rack in one tap, or "Other weight", a whole number of pounds typed and set, for anything the rack doesn't list (a kettlebell; 3 to 150) (narrow keys, as many across as stay wide enough to hit: two rows on most phones), one or two, and reps on a stepper. Choices and what is said of a set are the same pill, filled or tinted when on, and on means logged: an open rack or an open field fills nothing, and a flag keeps room for its tick so turning it on moves nothing; Clear and Remove are plain words, so undoing doesn't compete with doing. Opening
   "changed" logs nothing until a weight is picked, and the count comes
   from the row's words, the sheet's number or the last log. Failing those the row asks "One
   dumbbell or two?", with the lift's usual number already chosen where the list has one, and
   keeps the question on show so it changes in one tap. Tapping "changed" again closes the rack. With "felt easy / hard", "twinge", "had to stop"
-  and "easier version" one tap away. A row with no number yet has only "changed". Untouched rows
+  and "easier version" one tap away. A row with no number yet has only that button, which says "Pick weight". A weight the rack doesn't list is asked "One weight or two?". Untouched rows
   stay unlogged, never "skipped". A row ticked as listed shows "Felt easy" beside the tick, one
   tap, since it is what lets a weight go up after one session. Save writes events (`Logging` in the coach, one transaction):
   a new row is logged, a changed one corrected, one cleared removed, an unchanged one left
