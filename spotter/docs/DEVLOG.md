@@ -22,6 +22,14 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Sunday 29 November 2026
 
+### The rack comes into view when it opens
+- **Why:** from the same UI pass. "Changed" on a row low on the screen opened the rack off
+  its bottom, so the next move was a swipe to find it.
+- **Shipped:** the tap that opens the rack scrolls the row into view, rack, reps and flags.
+- **Review caught:** on a short phone the rack alone was brought to the top, pushing the
+  row's name and the button just tapped off the screen. The whole row is brought into view,
+  so they stay and the rack runs off the bottom.
+
 ### Save stays in reach, and leaving the log keeps it
 - **Why:** from the same UI pass. Save was under the last row, so a twelve-row class meant
   four swipes to reach it; and Cancel, or the phone's Back (which left the app), threw the

@@ -305,6 +305,18 @@ class LogScreenTest {
         compose.onNodeWithText("Logged: 2×50 · 8 reps").performScrollTo().assertIsDisplayed()
     }
 
+    // The rack of a row low on the screen opens off its bottom: the tap that opens it brings
+    // it, and what can be said of the set, into view.
+    @Test
+    fun theRackComesIntoViewWhenItOpens() {
+        show(today(saturday)) { _, _ -> }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x tricep push-up"
+        compose.onNodeWithContentDescription("$row: changed").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("$row: 50 pounds").assertIsDisplayed()
+        compose.onNodeWithContentDescription("$row: easier version").assertIsDisplayed()
+    }
+
     // Save is in reach without scrolling, and says how far along the log is. Closing the log,
     // or the phone's Back, keeps what was entered: the sheet offers to continue, through the
     // app being killed too, and only "Discard" or a save lets go of it.
@@ -453,7 +465,7 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performScrollTo().performClick()
         compose.onAllNodesWithText("+ Each round").assertCountEquals(1)
         compose.onNodeWithContentDescription("$ladder: a weight for each round").performScrollTo().performClick()
-        compose.onNodeWithText("Round 2 · 8 reps").assertIsDisplayed()
+        compose.onNodeWithText("Round 2 · 8 reps").performScrollTo().assertIsDisplayed()
         // "One weight" goes back to the rack, at the heaviest round's.
         compose.onNodeWithContentDescription("more, $ladder: round 3, 20 pounds").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$ladder: one weight").performScrollTo().performClick()
@@ -854,5 +866,32 @@ class LogNarrowPhoneTest {
             // xhdpi: two pixels to a dp.
             assertTrue("$lb is ${key.width / 2} dp wide", key.width >= 48f * 2 && key.height >= 48f * 2 && key.right <= root.right)
         }
+    }
+}
+
+// On a short phone a row with its rack open is nearly the screen: brought into view, it keeps
+// its name and the button that was tapped on show, with the rack under them.
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h640dp-xhdpi")
+class LogShortPhoneTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun aRackOpenedLowOnTheScreenKeepsItsRowsName() {
+        val identity = Identity(Vocabulary.starting())
+        val day = LocalDate.of(2026, 11, 21)
+        val lines = listOf("chest press", "squat", "front squat", "tricep push-up", "bent over row", "shoulder press", "deadlift").map { "* 8 x $it" }
+        val board = TodaysBoard.Lines(BookedClass("2G", day, day.atTime(9, 50), "Orange 60 Min 2G"), lines)
+        val shown = Today.of(board, emptyList(), identity, Vocabulary.starting()) as Today.Showing
+        compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown) }
+        compose.onNodeWithText("Log this class").performScrollTo().performClick()
+        val row = "8 x deadlift"
+        compose.onNodeWithContentDescription("$row: pick a weight").performScrollTo().performClick()
+        // Whole, not a sliver under the top edge.
+        compose.onNodeWithText(row).assertIsDisplayed()
+        val button = compose.onNodeWithContentDescription("$row: pick a weight").assertIsDisplayed().fetchSemanticsNode()
+        assertEquals(button.size.height.toFloat(), button.boundsInRoot.height)
+        compose.onNodeWithContentDescription("$row: 3 pounds").assertIsDisplayed()
     }
 }

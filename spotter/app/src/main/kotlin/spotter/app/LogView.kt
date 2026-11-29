@@ -1,6 +1,8 @@
 package spotter.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -215,7 +217,14 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
         (plain == asListed || (free && plain.copy(count = asListed.count) == asListed))
     // Open while being changed; a row ticked as listed needs nothing more.
     var open by rememberSaveable(row.id) { mutableStateOf(log != null && !listed) }
-    Surface(color = palette.card, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+    // The rack opens under the button, which on a row low on the screen is off its bottom:
+    // the tap that opens it brings the row into view. The whole row, so that where it is
+    // taller than the screen its name and the button stay on show and the rack runs off the
+    // bottom. Not a rack that is open when the log is.
+    var opened by remember { mutableStateOf(false) }
+    val rack = remember { BringIntoViewRequester() }
+    LaunchedEffect(opened) { if (opened) { rack.bringIntoView(); opened = false } }
+    Surface(color = palette.card, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(rack)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(row.shown, fontSize = 17.sp, color = palette.ink, modifier = Modifier.weight(1f))
@@ -254,7 +263,7 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                 // Where the sheet has no weight to tick, picking one is all there is to do.
                 // Whether the rack is open is said to TalkBack as expanded or collapsed.
                 val pick = asListed == null
-                Choice(if (pick) "Pick weight" else "Changed", log != null && !listed, "${row.shown}: ${if (pick) "pick a weight" else "changed"}", expanded = open) { open = !open }
+                Choice(if (pick) "Pick weight" else "Changed", log != null && !listed, "${row.shown}: ${if (pick) "pick a weight" else "changed"}", expanded = open) { open = !open; opened = open }
                 // One tap beside the tick: it is what lets a weight go up after one session.
                 if (listed && !open) {
                     if (bare) Flag(row, "Felt hard", log!!.hard) { onChange(log.copy(hard = it)) }
@@ -267,12 +276,14 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                     Quiet("Remove", "${row.shown}: remove", onRemove)
                 }
             }
-            if (open) Editor(row, log, onChange)
-            // What can be said of the set (an easier version, fewer reps) is there as soon as
-            // "Changed" is (madCode, 2026-11-29), not only once a weight is picked. Said first,
-            // it is said of the row as listed; where the sheet lists no weight, of the row done
-            // with nothing held. A weight picked after keeps it.
-            if (open) Details(row, log ?: asListed ?: RowLog(RowLog.NOTHING, null, LogDraft.picked(row, Rack.dumbbells.first()).reps), onChange)
+            if (open) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Editor(row, log, onChange)
+                // What can be said of the set (an easier version, fewer reps) is there as soon as
+                // "Changed" is (madCode, 2026-11-29), not only once a weight is picked. Said first,
+                // it is said of the row as listed; where the sheet lists no weight, of the row done
+                // with nothing held. A weight picked after keeps it.
+                Details(row, log ?: asListed ?: RowLog(RowLog.NOTHING, null, LogDraft.picked(row, Rack.dumbbells.first()).reps), onChange)
+            }
             // Under what was just tapped, not over it: the question appearing mustn't move the
             // stepper or the flags out from under the thumb.
             // Asked whenever it isn't known, ticked or changed. Where the lift has a usual
