@@ -20,6 +20,23 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Sunday 29 November 2026
+
+### "Changed" shows the flags at once, and any row can be done with no weight
+- **Why:** madCode: on a push-up, "Changed" showed only the weight keys; "easier version"
+  appeared only after tapping other things. The flags were shown once something was logged
+  for the row, and on a row with no weight nothing is until it is ticked or a weight picked.
+- **Shipped:** "Changed" shows the reps and the flags at once on every row. Said before a
+  weight is picked, a flag is said of the row as listed; where the sheet lists no weight,
+  of the row done with nothing held. A weight picked after keeps it.
+- **Also** (madCode: "I should have the option to say I did bodyweight for an exercise"):
+  "No weight" beside "Other weight", on any row. A squat listed with dumbbells and done
+  without is in the log and in History, and no part of what the coach reads.
+- **Second look caught:** the first tap on the stepper or a flag made "One dumbbell or
+  two?" appear above them, moving them 56dp from under the thumb: the question is below
+  them now. A weight picked after "No weight" lost its count. A weighted row saved with no
+  weight forgot what the sheet had shown it.
+
 ## Saturday 28 November 2026
 
 ### Any weight can be typed, and the sheet still names a dumbbell

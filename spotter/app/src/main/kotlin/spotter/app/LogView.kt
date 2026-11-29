@@ -238,6 +238,13 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                 }
             }
             if (open) Editor(row, log, onChange)
+            // What can be said of the set (an easier version, fewer reps) is there as soon as
+            // "Changed" is (madCode, 2026-11-29), not only once a weight is picked. Said first,
+            // it is said of the row as listed; where the sheet lists no weight, of the row done
+            // with nothing held. A weight picked after keeps it.
+            if (open) Details(row, log ?: asListed ?: RowLog(RowLog.NOTHING, null, LogDraft.picked(row, Rack.dumbbells.first()).reps), onChange)
+            // Under what was just tapped, not over it: the question appearing mustn't move the
+            // stepper or the flags out from under the thumb.
             // Asked whenever it isn't known, ticked or changed. Where the lift has a usual
             // number it is chosen already, and stays on show to be changed in one tap.
             val guessed = LogDraft.guessed(row)
@@ -249,7 +256,6 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                     Choice("Two", log.count == 2, "${row.shown}: two dumbbells") { onChange(log.copy(count = 2)) }
                 }
             }
-            if (open && log != null) Details(row, log, onChange)
             // Last, so the first pick doesn't move the rack under the thumb.
             log?.let { Text("Logged: " + summary(it), fontSize = 15.sp, color = palette.ink, fontWeight = FontWeight.SemiBold) }
         }
@@ -325,6 +331,13 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
         }
         Text("Heaviest dumbbell, lb.$last", fontSize = 15.sp, color = palette.muted)
         // The whole rack, one tap each: thirteen weights are quicker to hit than to step to.
+        // A weight for the row. Over one logged with nothing held it is a fresh pick, with the
+        // count a pick has, keeping the reps and what was said.
+        fun weigh(lb: Int): RowLog = when {
+            log == null -> LogDraft.picked(row, lb)
+            log.held -> log.at(lb)
+            else -> LogDraft.picked(row, lb).copy(reps = log.reps, easy = log.easy, hard = log.hard, hurt = log.hurt, stopped = log.stopped, easier = log.easier)
+        }
         val offRack = log != null && log.held && log.lb !in Rack.dumbbells
         var typing by rememberSaveable(row.id) { mutableStateOf(offRack) }
         var typed by rememberSaveable(row.id) { mutableStateOf(if (offRack) "${log!!.lb}" else "") }
@@ -340,7 +353,7 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
                         some.forEach { lb ->
                             val picked = log?.lb == lb
                             OutlinedButton(
-                                onClick = { typing = false; typed = ""; onChange(log?.at(lb) ?: LogDraft.picked(row, lb)) },
+                                onClick = { typing = false; typed = ""; onChange(weigh(lb)) },
                                 colors = if (picked) ButtonDefaults.buttonColors(containerColor = palette.blue) else ButtonDefaults.outlinedButtonColors(),
                                 contentPadding = PaddingValues(0.dp),
                                 shape = RoundedCornerShape(10.dp),
@@ -357,12 +370,26 @@ private fun Editor(row: SheetRow, log: RowLog?, onChange: (RowLog) -> Unit) {
         }
         // Something that isn't a dumbbell (a kettlebell at 26 or 53), or a dumbbell the rack
         // here doesn't list: typed, in pounds. Open by itself when that is what is logged.
-        Choice("Other weight", typing || offRack, "${row.shown}: another weight") { typing = !typing || offRack }
-        if (typing || offRack) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Done with nothing held, on any row (madCode, 2026-11-29): a squat the board
+            // lists with dumbbells, done without. Kept in the log, and no part of what the
+            // coach reads.
+            Choice("No weight", log != null && !log.held, "${row.shown}: no weight") {
+                typing = false; typed = ""
+                onChange((log ?: LogDraft.picked(row, Rack.dumbbells.first())).copy(lb = RowLog.NOTHING, count = null, rounds = null))
+            }
+            // The field opens on a tap, or with a class logged at such a weight; not by itself
+            // under the thumb when a flag logs a row as listed at a bell's weight.
+            Choice("Other weight", typing || offRack, "${row.shown}: another weight") {
+                typing = !typing || offRack
+                if (offRack && typed.isEmpty()) typed = "${log!!.lb}"
+            }
+        }
+        if (typing) {
             // Whole pounds, set with a button: logging as it is typed would log "2" on the
             // way to "26", and again on the way back.
             val lb = typed.toIntOrNull()?.takeIf { it in MIN_TYPED_LB..MAX_TYPED_LB }
-            fun set() { lb?.let { onChange(log?.at(it) ?: LogDraft.picked(row, it)) } }
+            fun set() { lb?.let { onChange(weigh(it)) } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = typed,

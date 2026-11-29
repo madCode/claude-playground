@@ -288,6 +288,9 @@ object Logging {
                 at, date, className, row.id, row.shown, row.reading as Reading.Known, Load(Rack.dumbbells.first(), null),
                 target = row.target, ladder = ladder, reps = ladder ?: listOfNotNull(log.reps),
                 hurt = log.hurt, stopped = log.stopped, easy = log.easy, hard = log.hard, easier = log.easier,
+                // What the sheet showed is kept all the same: a weight given to the row later
+                // is set against it.
+                shown = (row.suggestion as? Suggestion.Weight)?.load?.takeIf { !Sheet.isAdded(row.id) },
             ).copy(lb = RowLog.NOTHING)
         }
         return Journal.logged(

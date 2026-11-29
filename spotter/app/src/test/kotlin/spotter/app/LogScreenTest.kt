@@ -38,6 +38,7 @@ import spotter.app.log.LogDatabase
 import spotter.app.today.Today
 import spotter.coach.BookedClass
 import spotter.coach.Identity
+import spotter.coach.Journal
 import spotter.coach.LogDraft
 import spotter.coach.Logging
 import androidx.compose.runtime.getValue
@@ -586,6 +587,76 @@ class LogScreenTest {
         compose.onNodeWithContentDescription(set).performScrollTo().performClick()
         compose.onNodeWithText("Save").performScrollTo().performClick()
         assertEquals(spotter.coach.RowLog(53, 2, 8), saved!!.rows.values.single())
+    }
+
+    // An easier push-up, with nothing held: "Changed" shows what can be said of the set at
+    // once, and saying it logs the row as done that way. No weight has to be picked first.
+    @Test
+    fun aBodyweightRowCanBeSaidToBeEasierStraightAway() {
+        var saved: LogDraft? = null
+        show(today(saturday)) { _, d -> saved = d }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x tricep push-up"
+        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
+        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("$row: easier version").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: done · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("less, $row: 8 reps").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(spotter.coach.RowLog(0, null, 7, easier = true), saved!!.rows.values.single())
+    }
+
+    // On a weighted row too, "Changed" shows what can be said at once: an easier version said
+    // first is said of the row as listed, and a weight picked after keeps it. And any row
+    // can be said to have been done with no weight.
+    @Test
+    fun aWeightedRowCanBeEasierOrDoneWithNoWeight() {
+        save(today(monday), LogDraft().with(today(monday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8)))
+        var saved: LogDraft? = null
+        show(today(saturday)) { _, d -> saved = d }
+        compose.onNodeWithText("Log this class").performClick()
+        val listed = "8 x deadlift"
+        compose.onNodeWithContentDescription("$listed: changed").performScrollTo().performClick()
+        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("$listed: easier version").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: 2×40 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        // The stepper and the flags stay where they were when the row is first logged: nothing
+        // appears above them to move them from under the thumb.
+        fun top(what: String) = compose.onNodeWithContentDescription(what).fetchSemanticsNode().positionInRoot.y
+        val third = "8 x tricep push-up"
+        compose.onNodeWithContentDescription("$third: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$third: 10 pounds").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$third: clear").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$third: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$third: felt hard").performScrollTo()
+        val before = top("$third: felt hard") - top("$third: changed")
+        compose.onNodeWithContentDescription("$third: 10 pounds").performClick()
+        compose.onNodeWithText("One dumbbell or two?").assertExists()
+        assertEquals(before, top("$third: felt hard") - top("$third: changed"))
+        compose.onNodeWithContentDescription("$third: clear").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$listed: 30 pounds").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: 2×30 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        // A row the sheet has no number for, done without the dumbbells.
+        val fresh = "8 x close grip chest press (explosive)"
+        compose.onNodeWithContentDescription("$fresh: changed").performScrollTo().performClick()
+        // A weight picked after "No weight" is a fresh pick, with the count a pick has.
+        compose.onNodeWithContentDescription("$listed: no weight").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: done · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$listed: 30 pounds").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: 2×30 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$fresh: no weight").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: done · 8 reps").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("One dumbbell or two?").assertCountEquals(0)
+        shoot("log-no-weight-key")
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals(
+            setOf(spotter.coach.RowLog(30, 2, 8, easier = true), spotter.coach.RowLog(0, null, 8)),
+            saved!!.rows.values.toSet(),
+        )
+        // Saved, the row done with no weight is in the log and no part of the coach's history.
+        save(today(saturday), saved!!)
+        assertEquals(listOf(0, 30), Journal.live(log.entries()).filter { it.date == saturday }.map { it.lb }.sorted())
+        assertTrue(Journal.history(log.entries(), vocabulary).none { it.date == saturday && it.load.lb != 30 })
     }
 
     // A weight added to a push-up: "Changed" opens the same rack, and the row is then an

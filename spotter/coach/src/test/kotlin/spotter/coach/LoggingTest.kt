@@ -122,6 +122,22 @@ class LoggingTest {
         assertEquals(JournalEntry.Kind.REMOVED, Logging.events(draft.with(pushUp.id, null), sheet(monday), log, monday, "2G", 5L).single().kind)
     }
 
+    // A weighted row done with no weight keeps what the sheet showed it, so a weight given to
+    // it later is still set against that number.
+    @Test
+    fun aWeightedRowDoneWithNoWeightKeepsWhatTheSheetShowed() {
+        val first = row(sheet(monday), "8 x chest press")
+        save(monday, LogDraft().with(first.id, RowLog(25, 2, 8)))
+        val day = monday.plusDays(2)
+        val press = row(sheet(day), "8 x chest press")
+        val shown = (press.suggestion as Suggestion.Weight).load
+        val bare = save(day, LogDraft().with(press.id, RowLog(RowLog.NOTHING, null, 8))).single()
+        assertEquals(listOf(0, shown.lb, shown.count), listOf(bare.lb, bare.shownLb, bare.shownCount))
+        val log = Logging.logged(sheet(day), written, day, "2G")
+        val corrected = Logging.events(LogDraft.from(sheet(day), log.byRow).with(press.id, RowLog(30, 2, 8)), sheet(day), log, day, "2G", 9L).single()
+        assertEquals(listOf(JournalEntry.Kind.CORRECTED, 30, shown.lb), listOf(corrected.kind, corrected.lb, corrected.shownLb))
+    }
+
     // A weight added to a push-up is logged like any other, and the next sheet still gives
     // the push-up no number (madCode, 2026-11-27): what was held is said in the row's why.
     // It lends nothing to a weighted lift either.
