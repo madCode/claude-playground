@@ -20,6 +20,18 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Wednesday 2 December 2026
+
+### Rows keep their place as they are ticked
+- **Why:** the last finding of the UI pass. A tick added "Felt easy", "Clear" and a
+  "Logged:" line, so every row below moved down as a class was ticked off. madCode, shown a
+  mock-up: yes, with the logged weight in bold on the right, and a rack that closes itself
+  when the next row is touched. (Relayed by another session; merged once confirmed here.)
+- **Shipped:** a tick adds no line; what was logged shows in bold where the sheet's number
+  was; a second tap takes the tick back, in place of "Clear"; "Felt easy" has its room kept;
+  narrower pills, so the three share a line. One rack open at a time.
+- **Not built** (madCode): "All as listed".
+
 ## Sunday 29 November 2026
 
 ### The rack comes into view when it opens
