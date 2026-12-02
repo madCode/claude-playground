@@ -16,14 +16,6 @@ updates:
     open-pull-requests-limit: 5
 
   - package-ecosystem: gradle
-    directory: /carry
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: gradle
     directory: /spotter
     schedule:
       interval: weekly

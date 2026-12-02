@@ -1,5 +1,11 @@
 # Carry
 
+**Retired in December 2026: Spotter (`../spotter/`) took over.** No cycles run here and nothing
+in `docs/BACKLOG.md` is planned. Don't change this folder except for what Spotter still uses:
+the board feed (`tools/boards/`, run by `.github/workflows/carry-boards.yml`) and
+`brain-fixtures/` (the exercise list and the board corpus). The rest of this file describes the
+app as it was left.
+
 An Android app for logging Orange Theory workouts, for someone who can't take
 their phone into the studio. It reads a session file a companion script
 writes, shows the few weights worth carrying in, and takes back what was

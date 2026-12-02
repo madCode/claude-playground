@@ -4,7 +4,7 @@ import java.time.LocalDate
 
 /**
  * One exercise as logged in one class: what was held, what was asked, and how each set went.
- * [reps] are reps a side, one entry per set; "✓ as listed" logs the target for every set.
+ * [reps] are reps a side, one entry per set; "✓ as listed" logs the target for every set, and a range the count tapped.
  */
 data class Logged(
     val date: LocalDate,
@@ -92,7 +92,8 @@ data class Logged(
 enum class Outcome { CLEAN, IN_RANGE, NEAR_MISS, MISS, HURT }
 
 /** Against the logged session the number rests on. */
-enum class Change { UP, SAME, DOWN, NEW }
+/** [EST]: never logged in these words, estimated from a version of the lift that was. */
+enum class Change { UP, SAME, DOWN, NEW, EST }
 
 /** What the sheet shows for a row. */
 sealed interface Suggestion {
@@ -109,6 +110,11 @@ sealed interface Suggestion {
         val caution: String? = null,
         /** One more clean session at this weight and these reps goes up a dumbbell. */
         val oneMore: Boolean = false,
+        /**
+         * What the number stands for when that isn't a dumbbell's weight: [load] names the
+         * dumbbell at or under a 26 lb kettlebell, and "as listed" means the 26 again.
+         */
+        val held: Int? = null,
     ) : Suggestion
 
     /** No sound basis: [NEW], or why not. A gap beats a guess. */
@@ -126,13 +132,16 @@ sealed interface Suggestion {
  * See DESIGN.md, "Progression".
  */
 /**
- * Rules the coach has but doesn't use until they have earned it on the scorecard (DESIGN.md,
- * "The scorecard decides"). The app runs with none on; the replay tool can turn one on to
- * grade it.
+ * Rules the replay tool can switch, to grade the coach both ways on the scorecard (DESIGN.md,
+ * "The scorecard decides"). The defaults are what the app runs.
  */
 data class Rules(
-    /** Variations of one movement read each other's history through stated links (step 5). */
-    val perMovement: Boolean = false,
+    /** Wordings that leave the weight as it is share one history ([Reading.Known.weightKey]). */
+    val shared: Boolean = true,
+    /** A lift never logged in these words takes an estimate from a near version of it ([Estimated]). */
+    val estimates: Boolean = true,
+    /** The day the sheet is for, so a step earned long before it can wait; null where no day is known. */
+    val today: java.time.LocalDate? = null,
 )
 
 object Progression {
@@ -143,21 +152,31 @@ object Progression {
      *
      * An earlier day, because the same exercise twice in one class is one session's evidence.
      * This weight or more, because a weight done clean before isn't new when it is come back to;
-     * one lifted above the sheet's number is.
+     * one lifted above the sheet's number is. But a heavier weight only vouches for a lighter one
+     * for [COMEBACK_WEEKS]: after that long it says little about today (TRAINING.md, 9), and the
+     * lighter weight earns its step with two sessions of its own.
      */
     private fun settled(basis: Logged, own: List<Logged>): Boolean {
         val earlier = own.takeWhile { it !== basis }
         val before = earlier.lastOrNull { it.anchor == basis.anchor && it.date < basis.date } ?: return false
         val between = earlier.dropWhile { it !== before }.drop(1)
-        return before.outcome == Outcome.CLEAN && before.load.count == basis.load.count && before.load.lb >= basis.load.lb &&
+        val recent = before.load.lb == basis.load.lb || !before.date.isBefore(basis.date.minusWeeks(COMEBACK_WEEKS))
+        return before.outcome == Outcome.CLEAN && before.load.count == basis.load.count && before.load.lb >= basis.load.lb && recent &&
             between.all { it.outcome == Outcome.CLEAN || it.outcome == Outcome.IN_RANGE }
     }
+
+    /**
+     * How long a heavier weight done clean still vouches for a lighter one (madCode, 2026-11-23),
+     * and how long an earned step up stays good to take.
+     */
+    private const val COMEBACK_WEEKS = 8L
 
     /** A step more than this much heavier is a big jump: the sheet holds and offers a test. */
     private const val BIG_JUMP = 1.2
 
     /** One leg from two (trap 10): well under the two-legged weight. */
-    private const val ONE_LEG = 0.6
+    private const val ONE_LEG = Estimated.ONE_LEG
+    private const val STAGGERED = 0.8
 
     // Epley's estimate is only sound for sets of 3 to 12 reps.
     private val epleyReps = 3..12
@@ -167,8 +186,20 @@ object Progression {
      * ladder; null when timed), from [log] in the order it was logged.
      */
     fun suggest(exercise: Reading.Known, target: IntRange?, log: List<Logged>, rules: Rules = Rules()): Suggestion {
+        val made = decide(exercise, target, log, rules) as? Suggestion.Weight ?: return decide(exercise, target, log, rules)
+        // Always a dumbbell's weight (madCode, 2026-11-28), whatever was held: a 26 lb
+        // kettlebell is read in pounds like anything else, and the number given back is the
+        // dumbbell at or under it, to pick the nearest bell from. Above the heaviest dumbbell
+        // there is none to name, so what was held stands.
+        val lb = made.load.lb
+        if (lb in Rack.dumbbells || lb > Rack.dumbbells.last()) return made
+        val nearest = Rack.atMost(lb.toDouble()) ?: return made
+        return made.copy(load = made.load.copy(lb = nearest), reasons = made.reasons + "the dumbbell at or under the $lb lb that was held", held = lb)
+    }
+
+    private fun decide(exercise: Reading.Known, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion {
         // Sessions on one date keep the order they were logged in.
-        val own = log.filter { it.key == exercise.key && it.judged }.sortedBy { it.date }
+        val own = own(exercise, log, rules)
         if (own.isEmpty()) return borrow(exercise, target, log, rules)
 
         val last = own.last()
@@ -248,8 +279,24 @@ object Progression {
                 ?: held.also { reasons += "missed at ${basis.load.label}, the lightest there is: same again" }
         }
 
+        // A step earned before a long gap waits (madCode, 2026-11-24): the weight is held first.
+        // The gap is since the lift was last done, at any reps and however it went: someone who
+        // kept at it at 10s, or tried it last week and felt a twinge, hasn't been away from it. No promise of what comes next: a twinge, a big jump or
+        // other reps may each decide otherwise.
+        val lastDone = last.date
+        if (rules.today != null && lastDone.isBefore(rules.today.minusWeeks(COMEBACK_WEEKS)) && (lb > held || test != null)) {
+            lb = held
+            test = null
+            val weeks = java.time.temporal.ChronoUnit.WEEKS.between(lastDone, rules.today)
+            reasons.clear()
+            reasons += if (basis.anchor == to) "clean at ${basis.load.label}, but it's $weeks weeks since you did this: same again first"
+            else "done at ${basis.load.label}, $weeks weeks ago"
+        }
+
         // ▲ ▼ = say what the rules decided, not what a change of reps converted to.
         var decided = lb
+        // Said only if a twinge below doesn't take the offer away.
+        var offer: String? = null
         // Different reps from last time: Epley, only where it holds, from the reps the weight
         // was done for. A timed set and a counted one don't convert either way. The estimate is
         // off by as much as a dumbbell step (TRAINING.md, 5), so it never rides on a step up:
@@ -257,7 +304,11 @@ object Progression {
         // After a miss the step down is expected to reach what was asked, so it converts from that.
         val from = if (basis.outcome == Outcome.MISS) basis.anchor else basis.repsDone ?: basis.anchor
         if (basis.anchor != to) {
-            if (lb > held) {
+            // A step up earned at other reps isn't taken, but it isn't lost either: what that
+            // dumbbell converts to is offered, to try if the first set feels easy (madCode,
+            // 2026-11-23). A big jump is such a step too: its "try" was for those reps.
+            val earned = if (lb > held) lb else test?.lb
+            if (earned != null) {
                 lb = held
                 decided = held
                 reasons.clear()
@@ -270,7 +321,15 @@ object Progression {
                 ?: return Suggestion.NoNumber("$to reps is lighter than the lightest dumbbell from last time's weight")
             if (converted != lb) reasons += "$from reps last time, $to now: $converted"
             lb = converted
-            test = null
+            // Only when the earned dumbbell converts to more than the number: rounded down
+            // like the number, it never offers more than was earned. And one dumbbell above
+            // the number at most: to far fewer reps the estimate climbs faster than a first
+            // set should.
+            val next = Rack.up(converted)
+            test = earned?.let { convert(it, from, to) }?.takeIf { it > converted && next != null }?.let { minOf(it, next!!) }?.let { up ->
+                offer = "a step up was earned at $from reps: try $up if set 1 feels easy"
+                basis.load.copy(lb = up)
+            }
         }
 
         // The latest set that hurt, since the last sound one, caps the number at what hurt, or
@@ -300,6 +359,9 @@ object Progression {
             if ((test?.lb ?: 0) >= cap) test = null
         }
 
+        // An offer made on a conversion goes with any twinge since, as "one more" does.
+        if (offer != null && caution != null) test = null
+        if (test != null) offer?.let { reasons += it }
         val load = basis.load.copy(lb = lb)
         // Against the session the number rests on, so the arrow agrees with the reason; after a
         // twinge, against what twinged, so holding there never reads as "up".
@@ -308,9 +370,29 @@ object Progression {
             decided < against -> Change.DOWN
             else -> Change.SAME
         }
+        // Said whenever another wording had a say, whether as the basis or as one of the two
+        // clean sessions, so the number can be checked against the log.
+        if (own.any { it.key != exercise.key }) reasons += "counted with its other wordings, which take the same dumbbells"
         // A twinge since holds the weight whatever was promised.
         return Suggestion.Weight(load, change, reasons, test, caution, oneMore && caution == null)
     }
+
+    /**
+     * Whether [logged] is another wording of [exercise] at the same weight. Across "alternating"
+     * only with a dumbbell in each hand, or where the words say how it is held: one dumbbell may
+     * have been held in both hands, and that weight in one arm would be double; a count nobody
+     * said could be either.
+     */
+    private fun shares(logged: Logged, exercise: Reading.Known): Boolean {
+        if (logged.exercise.weightKey != exercise.weightKey) return false
+        fun alternating(e: Reading.Known) = e.parts.map { it.variations["alternating"] }
+        // Where the words fix the count ("single arm", "goblet"), both wordings have them.
+        return alternating(logged.exercise) == alternating(exercise) || logged.load.count == 2 || Sheet.rowCount(logged.exercise) != null
+    }
+
+    /** The sessions [exercise]'s number is read from, oldest first: its own, and its shared wordings'. */
+    fun own(exercise: Reading.Known, log: List<Logged>, rules: Rules = Rules()): List<Logged> =
+        log.filter { it.judged && (it.key == exercise.key || (rules.shared && shares(it, exercise))) }.sortedBy { it.date }
 
     /** [lb] done for [from] reps as a weight for [to], rounded down to the rack; null where Epley doesn't hold. */
     internal fun converted(lb: Int, from: Int, to: Int): Int? = if (from in epleyReps && to in epleyReps) convert(lb, from, to) else null
@@ -323,63 +405,191 @@ object Progression {
      */
     private fun borrow(exercise: Reading.Known, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion {
         val part = exercise.parts.singleOrNull() ?: return Suggestion.NoNumber.NEW
-        val oneLeg = oneLeg(part, target, log)
-        if (oneLeg is Suggestion.Weight || !rules.perMovement) return oneLeg
-        return sameWeight(part, target, log) ?: oneLeg
+        // With estimates on, one leg is one of the tweaks, under the same rules as the rest
+        // (nearest version first, nothing round a twinge). Off, only the stated 0.6.
+        if (!rules.estimates) return oneLeg(part, target, log, rules)
+        return similar(exercise, part, target, log, rules) ?: Suggestion.NoNumber.NEW
     }
 
     /**
-     * Strength per movement, its first link: a variation that takes the same dumbbells as one
-     * already logged starts where that one stands. Never from a step up: the most a first go
-     * borrows is what was last held at these reps, and a version that twinged lends nothing.
+     * An estimate for a lift never logged in these words, from a version of it that differs
+     * only by tweaks that leave the weight about as it is, or from a movement filed apart that
+     * is the same lift done another way ([Estimated]): the weight that version last held,
+     * never a step up it has earned, and nothing from one that twinged.
      */
-    private fun sameWeight(part: Part, target: IntRange?, log: List<Logged>): Suggestion? {
-        val sessions = log.filter { logged ->
+    private fun similar(exercise: Reading.Known, part: Part, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion? {
+        // Logged in these words already, judged or not: what was held then stands, not an estimate.
+        if (log.any { it.key == exercise.key || (rules.shared && it.exercise.weightKey == exercise.weightKey) }) return null
+        val mine = weighing(part, rules).entries
+        // The words that differ. The same thing in other words on each side (the back foot on a
+        // bench, or a bosu) is no difference.
+        fun tweaks(p: Part) = weighing(p, rules).entries.let { theirs ->
+            fun families(of: Set<Map.Entry<String, String>>) = of.mapNotNull { Estimated.family(it.key, it.value) }.toSet()
+            val both = families(mine) intersect families(theirs)
+            ((mine - theirs) + (theirs - mine)).filterNot { Estimated.family(it.key, it.value) in both }
+        }
+        fun own(p: Part) = p.movement == part.movement
+        val oneArm = part.variations["arms"] == "single"
+        val near = log.filter { logged ->
             val p = logged.exercise.parts.singleOrNull() ?: return@filter false
-            logged.judged && p.movement == part.movement && p.variations != part.variations &&
-                p.variations - SAME_WEIGHT == part.variations - SAME_WEIGHT
-        }.sortedBy { it.date }
-        val source = sessions.lastOrNull() ?: return null
-        // Only a dumbbell in each hand is the same thing done a side at a time. One dumbbell may
-        // be held in both hands, and that weight in one arm would be double; a count nobody
-        // said could be either. The row's own words, where they fix a count, must agree.
-        if (sessions.any { it.load.count != 2 }) return null
-        if (Sheet.rowCount(Reading.Known(listOf(part), emptySet())).let { it != null && it != 2 }) return null
-        val from = suggest(source.exercise, target, log) as? Suggestion.Weight ?: return null
-        if (from.caution != null) return null
-        // What was held the last time these reps were asked, picked as [suggest] picks its
-        // basis: a session that twinged, or a ladder's heaviest round, isn't it. With no such
-        // session the number is a conversion from other reps, which never rides on a step up.
-        val held = sessions.lastOrNull { it.outcome != Outcome.HURT && it.anchor == target?.last }?.load?.lb
-        val load = from.load.copy(lb = minOf(from.load.lb, held ?: from.load.lb))
-        val name = (if (source.exercise.parts.single().variations.keys.any { it in SAME_WEIGHT }) "alternating " else "") + part.movement.name
-        return Suggestion.Weight(load, Change.NEW, listOf("new: starts where your $name stands (${load.label})"))
+            val tweaks = tweaks(p)
+            // A row the sheet gives no weight (pulses with nothing held) has none to lend.
+            logged.judged && Sheet.wantsWeight(logged.exercise) && Estimated.kin(part.movement, p.movement) != null && (weighing(p, rules) != weighing(part, rules) || !own(p)) &&
+                // Only a word this row has and that version hasn't can make it another lift
+                // (held overhead): the other way round, that version's weight is a floor.
+                (mine - weighing(p, rules).entries).all { Estimated.factor(part.movement, it.key, it.value) != null } &&
+                // A stronger grip the row lacks says too much for it.
+                (weighing(p, rules).entries - mine).none { Estimated.stronger(part.movement, it.key, it.value) } &&
+                // As between shared wordings: a side at a time only where the count is known.
+                (p.variations["alternating"] == part.variations["alternating"] || logged.load.count == 2 || Sheet.rowCount(logged.exercise) != null)
+        }
+        // The lift's own versions first, however worded, then the same lift under another
+        // name, then a lift it only starts from; within each, the versions with the fewest
+        // words different. The nearest that has a number to lend decides, and where two are
+        // as near, the lighter estimate. A nearer one that can't lend (its reps don't convert)
+        // is passed over, but caps what a farther one may say at the most it was ever lifted
+        // at. A version that twinged last time leaves no number from itself or from any
+        // farther one: that would be a way round the twinge. It doesn't touch what a nearer
+        // version says.
+        val sources = near.map { it.exercise }.distinctBy { it.key }
+        fun kinship(e: Reading.Known) = Estimated.kinship(part.movement, e.parts.single().movement)
+        fun twinged(e: Reading.Known) = own(e, log, rules).lastOrNull()?.outcome == Outcome.HURT
+        val ranked = sources.groupBy { kinship(it) to tweaks(it.parts.single()).size }.toSortedMap(compareBy({ it.first }, { it.second }))
+        var cap: Pair<Int, Reading.Known>? = null
+        var sore = false
+        for (level in ranked.values) {
+            // A version at least as near as the one that would lend twinged last time.
+            sore = sore || level.any(::twinged)
+            if (sore) return null
+            val lent = level.mapNotNull { from(it, part, target, log, rules) }
+                // Lighter by the dumbbell, then by how many of it, then by name: never by log order.
+                .minWithOrNull(compareBy({ it.load.lb }, { it.load.count ?: 2 }, { it.reasons.first() }))
+            if (lent != null) {
+                val (most, of) = cap ?: return lent
+                if (lent.load.lb <= most) return lent
+                return lent.copy(
+                    load = lent.load.copy(lb = Rack.atMost(most.toDouble()) ?: return null),
+                    reasons = lent.reasons + "held to what your ${Estimated.name(of)} was lifted at, the nearer version",
+                )
+            }
+            // Only a version that is this lift with nothing added (the plain one at other
+            // reps): a harder one's weight is no ceiling for the plain lift, and one held
+            // another way isn't counted in the same dumbbells.
+            level.filter { e -> (weighing(e.parts.single(), rules).entries - mine).isEmpty() && Estimated.hold(e.parts.single()) == Estimated.hold(part) }
+                .mapNotNull { e -> own(e, log, rules).maxOfOrNull { it.load.lb }?.let { it to e } }
+                .minByOrNull { it.first }?.let { if (cap == null || it.first < cap!!.first) cap = it }
+        }
+        return null
     }
 
-    // Variation axes that leave the dumbbells as they are: done one side at a time, the weight
-    // in each hand is what it is with both together. More are madCode's to rule on (BACKLOG).
-    private val SAME_WEIGHT = setOf("alternating")
+    private fun from(source: Reading.Known, part: Part, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion.Weight? {
+        val from = suggest(source, target, log, rules) as? Suggestion.Weight ?: return null
+        if (from.caution != null) return null
+        val theirs = source.parts.single()
+        val sessions = own(source, log, rules).filter { it.outcome != Outcome.HURT }
+        val oneArm = part.variations["arms"] == "single"
+        val arms = oneArm != (theirs.variations["arms"] == "single")
+        val (mine, held) = Estimated.hold(part) to Estimated.hold(theirs)
+        // How the weight is held, and what that does to the number. Only ever from a session
+        // that says how many dumbbells it was: a count nobody said could be either.
+        val (count, hands) = when {
+            // One arm from two, or two from one.
+            arms -> when {
+                // One dumbbell, in one hand or in both: the same dumbbell where the legs move
+                // it. Where the arms do, one arm takes half of what both held together.
+                mine == 1 || held == 1 -> (if (from.load.count == 1) 1 else return null) to
+                    (if (oneArm && (Estimated.armLimited(part.movement) || part.movement.pattern == "triceps")) 0.5 else 1.0)
+                // One arm from two: the dumbbell that was in each hand. Where it was one held
+                // in both, or nobody said, half of it at most: both arms had it.
+                oneArm -> 1 to (if (from.load.count == 2) 1.0 else 0.5)
+                // Two from one: the same dumbbell in each hand where an arm is the limit. Where
+                // the legs are, a pair that weighs no more than the one did.
+                // A lift that is one dumbbell by nature (a pullover) keeps the one.
+                else -> when {
+                    from.load.count != 1 -> return null
+                    Estimated.usual(part) == 1 -> 1 to 1.0
+                    else -> 2 to (if (Estimated.armLimited(part.movement)) 1.0 else 0.5)
+                }
+            }
+            mine == held -> from.load.count to 1.0
+            // One dumbbell in both hands from one in each: a stated multiple, or else the one.
+            // Where it wasn't a pair, or nobody said, the same dumbbell: never more than was held.
+            mine == 1 -> 1 to (if (from.load.count == 2) Estimated.inBothHands(part) ?: 1.0 else 1.0)
+            // A pair from the one held in both hands: the stated multiple back, or else a pair
+            // that weighs no more than it. A row that doesn't say how it is held takes the one.
+            held == 1 -> when {
+                from.load.count != 1 -> return null
+                mine == 2 -> 2 to (Estimated.inBothHands(part)?.let { 1 / it } ?: 0.5)
+                else -> 1 to 1.0
+            }
+            // "Two dumbbells" said of one side only: the same lift, if the other was two.
+            else -> (if (from.load.count == 2) 2 else return null) to 1.0
+        }
+        // A kettlebell is one, whatever the dumbbell version was: the one of the pair. And
+        // back, to a lift usually done with a pair: two that weigh no more than the one bell.
+        val toPair = Estimated.oneBell(theirs) && !Estimated.oneBell(part) && count == 1 && Estimated.usual(part) == 2
+        val counted = if (Estimated.oneBell(part)) 1 else if (toPair) 2 else count
+        // A session logged against its own words (a "two dumbbell" row done with one) lends nothing.
+        if (Sheet.rowCount(Reading.Known(listOf(part), emptySet())).let { it != null && counted != null && it != counted }) return null
+        // A tweak this version has and that one hasn't takes its factor. The other way round
+        // the harder version's weight stands: dividing by a guess would make a heavier one.
+        // How it is held is settled above; "single arm" and "goblet" aren't discounted again.
+        val added = (weighing(part, rules).entries - weighing(theirs, rules).entries)
+            .filterNot { (axis, value) -> axis == "arms" || (axis == "implement" && value in setOf("one dumbbell, both hands", "two dumbbells")) }
+            // The same thing in other words on that version (the back foot on a bench, or a bosu).
+            .filterNot { (axis, value) -> Estimated.family(axis, value).let { f -> f != null && theirs.variations.any { Estimated.family(it.key, it.value) == f } } }
+            .fold(1.0) { f, (axis, value) ->
+                // One leg is counted once: not again on a lift that is one-legged by nature
+                // (a lunge, a split squat) or from a version already on one leg. There a
+                // raised back foot is only the harder way of doing it.
+                val oneLegAlready = axis == "legs" && value in Estimated.oneLegWords && (theirs.oneLeg || part.movement.oneLeg)
+                f * when {
+                    oneLegAlready && value == "rear foot elevated" -> Estimated.UNMEASURED
+                    oneLegAlready -> 1.0
+                    else -> Estimated.factor(part.movement, axis, value) ?: return null
+                }
+            }
+        // That version is the easier one (a hand on the bench): without the help, lighter.
+        val unhelped = (weighing(theirs, rules).entries - weighing(part, rules).entries)
+            .fold(1.0) { f, (axis, value) -> if (Estimated.easier(axis, value)) f * Estimated.UNMEASURED else f }
+        // What was held at these reps, or the conversion from other reps: never a step up, and
+        // never more than that version was ever lifted at.
+        val last = sessions.lastOrNull { it.anchor == target?.last }?.load?.lb
+        val most = sessions.maxOfOrNull { it.load.lb } ?: return null
+        val stands = minOf(from.load.lb, last ?: from.load.lb, most)
+        val factor = added * unhelped * hands * (if (toPair) 0.5 else 1.0) * (Estimated.kin(part.movement, theirs.movement) ?: return null)
+        val lb = if (factor == 1.0) stands else Rack.atMost(stands * factor) ?: return null
+        val said = "your ${Estimated.name(source)} stands at ${from.load.copy(lb = stands).label}"
+        val why = if (factor == 1.0) "and this is a small change to it" else "and this starts at about ${"%.2f".format(java.util.Locale.ROOT, factor).trimEnd('0').trimEnd('.')} times that dumbbell"
+        return Suggestion.Weight(Load(lb, counted), Change.EST, listOf("an estimate: $said, $why"))
+    }
 
-    private fun oneLeg(part: Part, target: IntRange?, log: List<Logged>): Suggestion {
+    // The variations that bear on the weight: all of them, or without the shared wordings.
+    private fun weighing(p: Part, rules: Rules) =
+        if (rules.shared) p.variations.filterNot { SharedWeight.neutral(p.movement, it.key, it.value) } else p.variations
+
+    private fun oneLeg(part: Part, target: IntRange?, log: List<Logged>, rules: Rules): Suggestion {
         // One leg is a factor on what the legs move; a curl on one leg is a balance, not a 0.6.
         if (!part.oneLeg || part.movement.pattern !in setOf("squat", "lunge", "hinge")) return Suggestion.NoNumber.NEW
         val twoLegged = log.filter { logged ->
             val p = logged.exercise.parts.singleOrNull() ?: return@filter false
             // The plain two-legged lift: a sumo or wide stance is a variation of its own.
             p.movement == part.movement && !p.oneLeg && p.variations["legs"] in setOf(null, "standing") &&
-                p.variations - "legs" == part.variations - "legs"
+                weighing(p, rules) - "legs" == weighing(part, rules) - "legs"
         }
         // The plain lift before a "standing" one, then the most recent.
         val source = twoLegged.filter { it.judged }.sortedWith(compareBy({ it.exercise.parts.single().variations["legs"] == null }, { it.date })).lastOrNull()
             ?: return Suggestion.NoNumber.NEW
-        val from = suggest(source.exercise, target, log) as? Suggestion.Weight ?: return Suggestion.NoNumber.NEW
+        val from = suggest(source.exercise, target, log, rules) as? Suggestion.Weight ?: return Suggestion.NoNumber.NEW
         // A two-legged lift that twinged is no basis for a first go on one leg.
         if (from.caution != null) return Suggestion.NoNumber.NEW
-        val lb = Rack.atMost(from.load.lb * ONE_LEG) ?: return Suggestion.NoNumber.NEW
+        // A staggered stance keeps the back foot down: more than one leg, less than two.
+        val staggered = part.variations["legs"] == "staggered"
+        val lb = Rack.atMost(from.load.lb * (if (staggered) STAGGERED else ONE_LEG)) ?: return Suggestion.NoNumber.NEW
         return Suggestion.Weight(
             from.load.copy(lb = lb),
-            Change.NEW,
-            listOf("new on one leg: about 0.6 of the ${from.load.label} your ${part.movement.name} would be next"),
+            Change.EST,
+            listOf("an estimate ${if (staggered) "in a staggered stance: about 0.8" else "on one leg: about 0.6"} of the ${from.load.label} your ${part.movement.name} would be next"),
         )
     }
 }

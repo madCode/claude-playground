@@ -95,8 +95,71 @@ class IdentityTest {
     @Test
     fun twoMovementsSideBySideAreNotSure() {
         assertEquals(Why.TWO_MOVEMENTS, notSure("6 - 10 each x bench bird dog low row, rest").why)
-        assertEquals(Why.TWO_MOVEMENTS, notSure("12 x TRX bridge row").why)
-        assertEquals(Why.TWO_MOVEMENTS, notSure("8 total x low bench alt step-down reverse lunge to hammer curl").why)
+    }
+
+    // Each is plain from the boards, and a row the reader can't name is a row the coach never
+    // learns from.
+    @Test
+    fun plainLinesThatWereNotSureRead() {
+        // A step down off the bench into a squat or a lunge is one move, not two side by side.
+        assertEquals("step-down squat [alternating=yes, implement=one dumbbell, both hands, position=low bench]", known("12 total x low bench goblet alt step-down squat").key)
+        assertEquals("step-down reverse lunge [alternating=yes, position=low bench] + bicep curl [grip=hammer]", known("8 total x low bench alt step-down reverse lunge to hammer curl").key)
+        assertNotEquals(known("8 x step-down").key, known("8 x step-down squat").key)
+        // Hands on the bench in a plank is one position, not a bench and a plank in conflict.
+        assertEquals("low row [arms=single, position=low bench high plank]", known("8 each x low bench high plank single arm low row").key)
+        assertEquals("reverse fly [arms=single, position=bench high plank]", known("8 x bench high plank single arm reverse fly").key)
+        assertEquals("plank up-down [alternating=yes, position=low bench high plank]", known("20 total x low bench high plank alt up &amp; down").key)
+        // Goblet says how the dumbbell is held; either order.
+        assertEquals("cross-back lunge [alternating=yes, implement=one dumbbell, both hands]", known("8 total x dumbbell goblet alt cross back lunge, rest").key)
+        assertEquals(known("10 x goblet squat").key, known("10 x goblet dumbbell squat").key)
+        assertEquals("clean and press [arms=single]", known("6 x single arm clean to press").key)
+        assertEquals("split squat [arms=single, stability=rear foot on bosu]", known("8 x single arm split squat (rear foot on bosu, L)").key)
+        assertEquals("squat [implement=dumbbell, legs=sumo] + frogger [implement=dumbbell]", known("8 x dumbbell sumo squat to frogger").key)
+        // The plank's own name still reads with the bench as where the hands are.
+        assertEquals("plank jack [position=bench]", known("8 x bench high plank jack").key)
+    }
+
+    // Looked up in Orangetheory coaches' own videos (2026-11-24): a row on the straps with the
+    // hips held up in a bridge is one move, and so is a side plank with the top leg swinging.
+    // Both are done with nothing held.
+    @Test
+    fun movesNamedFromCoachesVideosRead() {
+        assertEquals("trx bridge row", known("8 x TRX bridge row").key)
+        assertEquals("side plank pendulum [stability=kickstand]", known("1 min of low side plank pendulum with kickstand (L)").key)
+        assertEquals("side plank pendulum", known("30 sec of side plank pendulum").key)
+        listOf("8 x TRX bridge row", "1 min of low side plank pendulum with kickstand (L)").forEach {
+            assertEquals(it, "no weight", Sheet.make(listOf(it), emptyList(), identity).let { s -> s.glance(s.rows.single()) })
+        }
+        // "Cross carry to halo" is the coaches' "cross catch halo": matched from its description
+        // and madCode's memory of it (2026-11-24), not from a source that uses the board's
+        // name. Its own exercise, so it borrows nothing from a plain halo.
+        assertEquals("cross catch halo [alternating=yes]", known("12 x alt cross carry to halo").key)
+        assertEquals(known("12 x cross catch halo").key, known("12 x cross carry to halo").key)
+        assertNotEquals(known("12 x halo").weightKey, known("12 x cross carry to halo").weightKey)
+        assertEquals(Why.UNKNOWN_WORDS, notSure("12 x cross carry").why)
+        // "Kickstand" before a lift is a stance nobody has ruled on: only "with kickstand" is listed.
+        assertEquals(Why.UNKNOWN_WORDS, notSure("8 x kickstand deadlift").why)
+        // Without the straps it could be a dumbbell row lying in a bridge: still two movements.
+        assertEquals(Why.TWO_MOVEMENTS, notSure("8 x bridge row").why)
+        assertEquals(Why.TWO_MOVEMENTS, notSure("8 x bridge low row").why)
+    }
+
+    @Test
+    fun otherSpellingsOfTheCrossedLungesRead() {
+        assertEquals(known("8 x curtsy lunge").key, known("8 x curtsey lunge").key)
+        assertEquals(known("8 x cross-back lunge").key, known("8 x crossback lunge").key)
+    }
+
+    // A count inside a combo says how often the part is done; it isn't a word of the name.
+    @Test
+    fun aCountInsideAComboIsNotAWord() {
+        assertEquals(known("12 x ybell deadlift to calf raise").key, known("12 x ybell deadlift to 2x calf raise").key)
+        assertEquals(known("12 total x alt reverse lunge to calf raise").key, known("12 total x alt reverse lunge to 2 x calf raise").key)
+        // Anywhere else a count is a word nobody listed: sets and reps misread as reps alone
+        // would raise the number, a second count after "and" is a second exercise, and
+        // "2 x dumbbell" is two dumbbells.
+        listOf("3 x 8 x squat", "8 x squat and 8 x deadlift", "8 x squat + 12 x deadlift", "8 x 2 x dumbbell squat", "8 x squat to 2 x dumbbell press", "10 x squat to 2 calf raise", "10 x 1.5x squat", "10 x squat to 1.5x press", "8 x squat to 2 x 2 x press", "8 x squat to 12 x press")
+            .forEach { assertEquals(it, Why.UNKNOWN_WORDS, notSure(it).why) }
     }
 
     @Test
@@ -115,7 +178,7 @@ class IdentityTest {
 
     @Test
     fun twoValuesOnOneAxisAreNotSure() {
-        assertEquals(Why.CONFLICT, notSure("8 each x low bench high plank single arm low row").why)
+        assertEquals(Why.CONFLICT, notSure("8 x incline floor chest press").why)
     }
 
     @Test
@@ -254,5 +317,27 @@ class IdentityTest {
         // In a combo each part keeps where it says: a squat on a Bosu is not hands on it.
         val combo = known("30 sec of bosu squat to push-up (hands on bosu)")
         assertEquals(listOf("bosu", "hands on bosu"), combo.parts.map { it.variations["stability"] })
+    }
+
+    // An exercise is named as a person would say it: the card and the reasons show this, never
+    // the key it is filed under.
+    @Test
+    fun anExerciseIsNamedInWords() {
+        fun name(line: String) = Estimated.name(identity.read(BoardLine.read(line).words) as Reading.Known)
+        assertEquals(
+            listOf(
+                "floor chest fly", "single arm split stance high row", "alternating low row", "goblet squat", "one-dumbbell deadlift",
+                "squat hold", "bicep curl (stick it)", "pulsing split squat", "plank", "mid band upright row", "chest press on a bosu",
+                "glute bridge (feet on bosu)", "close grip explosive chest press", "lying bench tricep extension",
+            ),
+            listOf(
+                "8 x floor chest fly", "8 x split stance single arm high row", "8 x alt low row", "8 x goblet squat", "8 x single dumbbell deadlift",
+                "30 sec of squat hold", "5 x bicep curl (stick it)", "8 x pulsing split squat", "20 sec of high plank", "12 x mid band upright row", "8 x bosu chest press",
+                "8 x bridge (feet on bosu)", "8 x close grip chest press (explosive)", "8 x tricep extension (lying on bench)",
+            ).map(::name),
+        )
+        // What a combo's parts share is said once.
+        assertEquals("goblet reverse lunge to torso rotation", name("8 x goblet reverse lunge with torso rotation"))
+        assertEquals("single arm lateral lunge to upright row", name("8 x single arm lateral lunge to upright row"))
     }
 }

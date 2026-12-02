@@ -57,19 +57,38 @@ class ReplayTest {
         assertEquals(listOf(30.0, 30.0), listOf(press(3).suggestedWeight, press(3).weight))
     }
 
-    // A rule the app doesn't use yet can be graded: with strength per movement on, a row the
-    // plain rules leave blank has a number, and the report says which run it was.
+    // Shared weights can be switched off, to grade the coach both ways: a reworded repeat then
+    // has no number, and the report says which run it was.
     @Test
-    fun aRuleNotYetInTheAppCanBeReplayed() {
+    fun sharedWeightsCanBeSwitchedOffInAReplay() {
         val curls = listOf(row("2026-03-02", "2G", "8 x bicep curl", "15", 8), row("2026-03-05", "2G", "8 x alternating bicep curl", "15", 8)).joinToString("\n")
         val read = HistoryImport.read(curls, identity, today)
         fun second(rules: Rules) = Replay.run(read, identity, rules)[1].session.sets.single().suggestedWeight
-        assertEquals(listOf(null, 15.0), listOf(second(Rules()), second(Rules(perMovement = true))))
+        assertEquals(listOf(15.0, null), listOf(second(Rules()), second(Rules(shared = false, estimates = false))))
         val file = tmp.newFile("curls.jsonl").apply { writeText(curls) }
-        val report = Replay.write(file, File(tmp.root, "on"), today, Rules(perMovement = true))
-        assertEquals("2 classes, 2 rows, written to ${File(tmp.root, "on")} (strength per movement on)", report.lines().first())
-        assertTrue("1 of them had a number" in report)
-        assertTrue("0 of them had a number" in Replay.write(file, File(tmp.root, "off"), today))
+        val report = Replay.write(file, File(tmp.root, "off"), today, Rules(shared = false, estimates = false))
+        assertEquals("2 classes, 2 rows, written to ${File(tmp.root, "off")} (shared weights off)", report.lines().first())
+        assertTrue("0 of them had a number" in report)
+        assertTrue("1 of them had a number" in Replay.write(file, File(tmp.root, "on"), today))
+    }
+
+    // The owner's counts file can be given to a replay; without it the run is as it was, and
+    // with it the report says how many rows it filled.
+    @Test
+    fun aReplayCanTakeTheCountsFile() {
+        // Rows that don't say how many dumbbells, filed under the name the counts file rules on.
+        fun lift(date: String, line: String, weight: Int) =
+            """{"date": "$date", "class": "2G", "exercise": "squat", "line": "$line", "variant": {"implement": null}, "weight": $weight, "reps": 8, "prescribed_reps": 8}"""
+        val rows = listOf(lift("2026-03-02", "8 x squat", 40), lift("2026-03-05", "8 x single arm squat", 20)).joinToString("\n")
+        val file = tmp.newFile("lifts.jsonl").apply { writeText(rows) }
+        val counts = tmp.newFile("counts.yaml").apply { writeText("schema: dumbbell-counts/1\nmovements:\n  squat: 2\n") }
+        val plain = Replay.write(file, File(tmp.root, "plain"), today)
+        // Without the file the one-arm row still gets a number, the cautious half; the report
+        // just doesn't speak of counts.
+        assertTrue("dumbbell counts" !in plain)
+        val ruled = Replay.write(file, File(tmp.root, "ruled"), today, countsFile = counts)
+        assertTrue(ruled, "1 of them had a number" in ruled)
+        assertTrue("dumbbell counts: 1 movements ruled on; 1 rows took their count from them" in ruled)
     }
 
     // Rows the coach couldn't read are in the session with what was lifted and no suggestion: a

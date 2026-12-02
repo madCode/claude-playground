@@ -5,6 +5,7 @@ import spotter.coach.Journal
 import spotter.coach.JournalEntry
 import spotter.coach.Logged
 import spotter.coach.Logging
+import spotter.coach.Rules
 import spotter.coach.Sheet
 import spotter.coach.SheetRow
 import spotter.coach.TodaysBoard
@@ -22,7 +23,7 @@ sealed interface Today {
     data object NeedsCalendar : Today
 
     /** Nothing to show, and why, in a sentence. */
-    data class Nothing(val reason: String) : Today
+    data class Nothing(val reason: String, /** No class today or tomorrow: nothing is coming to get ready for. */ val noClass: Boolean = false) : Today
 
     /**
      * The sheet for the next class. [title] names the class and when ("2G · Sat 22 Nov · 9:50");
@@ -94,8 +95,9 @@ sealed interface Today {
         /**
          * What to show once the [kept] board has been looked for and before the fetch returns:
          * the kept one when there is one. Without one, what is [showing] stays, unless it is a
-         * class since logged: the sheet has moved on from it, so it would sit there with its
-         * log missing for as long as the fetch takes, looking as though the save was lost.
+         * class since logged: what is on screen was made before the save, so it would sit
+         * there with its log missing for as long as the fetch takes, looking as though the
+         * save was lost.
          */
         fun afterKept(showing: Today, kept: Today?, logged: Set<Pair<LocalDate, String>>): Today = when {
             kept != null -> kept
@@ -112,7 +114,7 @@ sealed interface Today {
          * own events are picked from [entries] and set against the sheet's rows.
          */
         fun from(chosen: TodaysBoard, log: List<Logged>, identity: Identity, entries: List<JournalEntry> = emptyList()): Today = when (chosen) {
-            is TodaysBoard.Nothing -> Nothing(chosen.reason.replaceFirstChar { it.uppercase() } + ".")
+            is TodaysBoard.Nothing -> Nothing(chosen.reason.replaceFirstChar { it.uppercase() } + ".", chosen.noClass)
             is TodaysBoard.Lines -> {
                 val booked = chosen.booked
                 val title = listOfNotNull(booked.tag, booked.date.format(day), booked.start?.format(time)).joinToString(" · ")
@@ -120,16 +122,18 @@ sealed interface Today {
                     chosen.staleFrom?.let { "This is the board from ${it.format(day)}: the one for ${booked.date.format(day)} couldn't be fetched." },
                     chosen.borrowedFrom?.let { "No ${booked.tag} board yet, so this is the $it board. Leave rows that aren't in your class." },
                 )
-                val board = Sheet.make(chosen.lines, log, identity, chosen.borrowedFrom)
+                // One day for every row, typed or from the board, so they agree on what is stale.
+                val rules = Rules(today = booked.date)
+                val board = Sheet.make(chosen.lines, log, identity, chosen.borrowedFrom, rules)
                 val name = className(chosen)
                 // What the person added and logged is a row again, built from its own entry.
                 val added = Journal.live(entries)
                     .filter { it.date == booked.date && it.className == name && Sheet.isAdded(it.row) }
-                    .mapNotNull { Sheet.added(it.row, it.line, log, identity) }
+                    .mapNotNull { Sheet.added(it.row, it.line, log, identity, rules) }
                     .distinctBy { it.id }
                 val sheet = board.copy(rows = board.rows + added)
                 val logged = Logging.logged(sheet, entries, booked.date, name)
-                Showing(title, notes, sheet, booked.date, name, logged.byRow, logged.strays) { id, typed -> Sheet.added(id, typed, log, identity) }
+                Showing(title, notes, sheet, booked.date, name, logged.byRow, logged.strays) { id, typed -> Sheet.added(id, typed, log, identity, rules) }
             }
         }
     }

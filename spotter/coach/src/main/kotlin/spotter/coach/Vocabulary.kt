@@ -16,6 +16,16 @@ data class Movement(
     val oneLeg: Boolean = false,
     /** Done without a weight unless the line names one: a bare "push-up" wants none (trap 6). */
     val bodyweight: Boolean = false,
+    /**
+     * How many dumbbells it is usually done with on these boards when nobody says: 2, or 1 held
+     * in both hands. The boards are the same in every studio, so one member's experience of a
+     * lift seeds the guess for everyone (madCode, 2026-11-24). It stands behind anything
+     * anyone said, and the Log screen shows it ready to change. Null where it goes either way
+     * (a squat, a lunge).
+     */
+    val usual: Int? = null,
+    /** The same for one way of doing it, by "axis=value": a sumo squat ("legs=sumo") is one dumbbell. */
+    val usualWith: Map<String, Int> = emptyMap(),
 )
 
 /** What a phrase on a board line means. Every phrase means exactly one thing. */
@@ -45,6 +55,23 @@ class Vocabulary private constructor(val movements: List<Movement>, private val 
 
     /** The meaning of [phrase], or null when no list has it. */
     fun lookup(phrase: String): Meaning? = phrases[normalise(phrase)]
+
+    /**
+     * These lists with the person's own [answers] laid over them. The lists' own words win: an
+     * answer given before a list learned the word is spent, and so is one naming a movement
+     * no list has any more. The first answer for a word stands.
+     */
+    fun with(answers: List<WordAnswer>): Vocabulary {
+        if (answers.isEmpty()) return this
+        val all = phrases.toMutableMap()
+        for (answer in answers) {
+            val key = normalise(answer.word)
+            if (key.isEmpty() || key in all || !WordAnswers.sortable(answer.word)) continue
+            all[key] = if (answer.movement == null) Meaning.Filler
+            else movements.firstOrNull { it.name == answer.movement }?.let { Meaning.OfMovement(it) } ?: continue
+        }
+        return Vocabulary(movements, all)
+    }
 
     /** The longest phrase any list holds, in words: how far a reader needs to look ahead. */
     val longestPhrase: Int = phrases.keys.maxOfOrNull { it.split(' ').size } ?: 0

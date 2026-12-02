@@ -67,6 +67,71 @@ Android's file picker and your real file are only visible on a phone.
 6. With the phone's font size at its largest, both buttons are whole and can be tapped.
 7. With TalkBack on, a refused file and "Reading the file…" are spoken without touching them.
 
+## The tabs
+
+The tests prove what is on each tab and that each keeps its place. The system bars and the
+keyboard are only real on a phone.
+
+1. Today, History and Settings sit above the system's navigation bar or gesture line, whole.
+2. On the Log screen tap "Exercise, as the board says it": the tabs make way for the keyboard
+   and come back when it closes. The same under Settings while searching for an exercise.
+3. Leave the app on Settings, come back after a quarter of an hour: it opens on Today.
+4. On a day with no class booked today or tomorrow, open the app: it lands on History within
+   a moment. Tap Today: it says no class is booked, and stays there.
+
+## Past classes
+
+The tests prove the list, a class, a lift and the way back. Only a phone has a real history
+and the system's back gesture.
+
+1. History, under the Progress card: your classes, newest first, yours and the imported ones.
+2. Tap a class, then one of its rows: the lift's sessions, newest first. Do the weights match
+   what you remember?
+3. The system's back gesture goes lift, class, list, and only then leaves the app.
+4. On Today, tap a row with a number, then "Past sessions": the same lift, under History.
+
+## Rows with no weight
+
+The tests prove the taps, what is stored and what History shows. Whether it is quick enough
+in the car is yours to say.
+
+1. After a class with a push-up or a plank on the board, open "Log this class": that row has
+   "✓ as listed" and "Changed" like the others. Tick it: "Logged: done".
+2. If you held a weight for it, "Changed", pick the weight, say one or two.
+3. Save, then History: the class lists that row, with a dash or the weight you held.
+4. The next sheet with that exercise still says "no weight".
+
+## Leaving a log half done
+
+A test can press Back; only a phone shows what the gesture and the keyboard do.
+
+1. Open a class's log and tick a row. Swipe Back: the sheet shows, with "Continue logging".
+2. Leave the app for the home screen, come back, and continue: the row is still ticked.
+3. Open "Other weight" on a row: the Save bar and the tabs give way to the keyboard, and
+   come back when it closes.
+
+## Dark theme
+
+The tests prove no screen is left white. The system bars and the moment before the first
+frame are only real on a phone.
+
+1. Set the phone to dark and open Spotter: no white flash, and the clock and battery at the
+   top are readable over the page.
+2. Each tab, and the Log screen: nothing glares, nothing is too faint to read in the car.
+
+## Sorting a word
+
+The tests prove the taps, what an answer does to a line, and that answers are kept. The
+keyboard, and a real board's word, are only visible on a phone.
+
+1. Under Progress, "Words Spotter doesn't know yet" lists words from recent boards. Tap one.
+2. **It's another name for…**: type part of an exercise's name. The keyboard doesn't cover the
+   names offered; tap one, read what it says back, then **Yes, read it that way**.
+3. The word leaves the list and appears under "Your answers". If today's board has it, that
+   row now has the exercise's number.
+4. **Undo** on the answer: the word is back on the list and the row is "not sure" again.
+5. Turn the phone while the search is open: the word, and what you typed, are still there.
+
 ## Adding an exercise
 
 The tests prove what a typed line becomes and that it is saved. The keyboard, and what

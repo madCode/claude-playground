@@ -17,11 +17,15 @@ or the docs rather than guess: the order may change, nothing is built on a guess
   up. (What the Log screen still lacks is under Next.)
 - [x] History import (step 4): a `history.jsonl` madCode picks on the phone; tested on invented
   data only.
-- [ ] Strength per movement (step 5), built behind a switch and left off: turning it on waits
-  for the scorecard on madCode's real history. Built so far (cycle 27): the switch (`Rules`),
-  the replay tool's `-PperMovement`, and one link, "alternating" at the same weight. Next:
-  the links madCode rules on (Your call, "Variations that share a weight"), the two-clean
-  count shared across a link, and the person's own measured ratio replacing a stated factor.
+- [ ] Strength per movement (step 5). Built: wordings that leave the weight as it is share one
+  history, and a tweaked lift takes an estimate from its nearest logged version (DESIGN.md,
+  "Words that share a weight" and "Tweaks that take an estimate"). On the yardstick (an
+  invented lifter working through the board corpus): 110 rows of 361 with a number before,
+  128 with shared wordings, 140 with estimates, 158 with factors for the harder tweaks, 165 with a band no longer deciding and
+  one dumbbell against two, 167 with more board lines read, 170 with lifts filed apart linked (a reverse and
+  a forward lunge, a lateral lunge at 0.8, a split squat at 0.6 of the squat). Next: which
+  other movements are one lift under two names (rows; the lunges are linked, walking at the same weight and curtsy or cross-back at 0.8).
+  Then the person's own measured ratio replacing a stated factor.
   The measured ratio waits (cycle 28): a ratio measured on one movement is only sound for
   that movement, and there its one-leg version then has a log of its own, which already
   outranks any factor. Carried to another movement it would be the loose relative trap 11
@@ -30,11 +34,11 @@ or the docs rather than guess: the order may change, nothing is built on a guess
 - [ ] Progress, the new-word review screen, sharing a board (step 6). Built: the progress card
   (cycle 29). It names an exercise by its key ("bicep curl [alternating=yes]"), as the sheet
   does beneath a row; plainer names want the reader's help. Its "for 6" is reps a side, also for a row the board
-  writes as "12 total". The review list is built read only (cycle 31): sorting a word, and sharing a board, wait
-  on madCode (Your call). "Whether the advice is working" is on it too, as counts (cycle 30);
+  writes as "12 total". The review list sorts a word in two answers (ignore, or another name for an exercise). "Whether the advice is working" is on it too, as counts (cycle 30);
   taking the sheet's "try" weight counts as "lifted heavier", since the log doesn't keep the
   try weight.
-  Still to build: sorting a word on the review list, sharing a board.
+  Still to build: answers for a new variation or a new exercise, which today wait for the
+  lists; keeping the answers in the backup. Sharing a board is dropped (madCode, 2026-11-24).
 
 ## Next
 
@@ -46,8 +50,8 @@ Step 1, the coach core (ticked above; these are its leftovers):
   plank" and "side plank [high plank]", "bosu bridge" and "bridge (feet on bosu)". Settle per movement
   with the corpus grade. *(cycle 3)*
 - [ ] Refused but readable, from the same review: `position` holds what you're on, your body
-  shape and where the weight sits, so "low bench high plank … row" and "incline bench chest
-  press" clash; "high plank jack" loses "plank jack" to "high plank". *(cycle 3)*
+  shape and where the weight sits, so "incline bench chest press" clashes ("low bench high plank" and "bench high plank"
+  are now positions of their own); "high plank jack" loses "plank jack" to "high plank". *(cycle 3)*
 - [ ] More stated factors for borrowing, madCode asked for them (2026-11-22): single arm from two,
   Bosu, a b-stance or balance version from the plain one, each conservative and in the reason.
   One leg from two (0.6) is in. *(madCode)*
@@ -107,52 +111,37 @@ Step 3, logging:
 
 ## Your call
 
-Asked in chat on 2026-11-22; until answered, the app keeps what it does now. The research is in
-[TRAINING.md](TRAINING.md); the choice is madCode's.
+Answered by madCode in chat on 2026-11-23; each is built in the order under "Next" unless it
+says otherwise.
 
-- **Ticks on a range** ("8-10 x"). Today "✓ as listed" logs the low end without saying so.
-  Proposed: two ticks that carry their number, "✓ 8" and "✓ 10", in its place; the rest through
-  "Changed". Research: reach the top before adding weight, so the top should be one tap.
-- **An Epley "try" offer.** A conversion from other reps never sets a step up (the estimate is
-  off by as much as a dumbbell). Proposed: when it predicts the next dumbbell, offer it as
-  "try 30 if set 1 feels easy", as a big jump does.
-- **Variations that share a weight.** madCode: Orange Theory varies exercises a lot, so two
-  clean sessions should be derivable from very similar ones. Proposed: stated groups where the
-  weight carries straight across, each approved by madCode, sharing the number and the
-  two-clean count; built behind step 5's switch and graded with the replay tool first.
-  Candidates to rule on: front and regular squat; sumo or wide stance and regular; close or
-  neutral grip and regular; tempo words ("explosive", "pause"); alternating and both sides.
-  Not candidates: one dumbbell against two (a goblet squat and a two-dumbbell squat).
-- **Coming back to a lighter weight.** After 30 clean, a clean 25 goes back up after that one
-  session, however long ago the 30 was. Keep, or add a time limit?
+- **Ticks on a range:** no tick; a button for each count (built).
+- **An Epley "try" offer:** yes (built). A step up earned at other reps is offered as "try 30
+  if set 1 feels easy" above the converted number; it never sets the number.
+- **Variations that share a weight:** yes, build it. First set, where the number carries
+  straight across: alternating; naming the implement; "floor" or "bench" on a pullover or
+  press; "seated" on an upper-body row or curl; grip words; "(heavy)" and "(light)". Built,
+  but for grip words (a board lists "close grip chest press" beside "chest press" at another
+  weight): share them or not is madCode's to say again. Still to
+  agree: factors for single arm, single leg, split stance, bosu, tempo, incline. The yardstick
+  is the share of weighted rows with a number when an invented lifter works through the board
+  corpus: 110 of 361 before this work, 128 with the first set built (without grip words).
+- **Coming back to a lighter weight:** a limit of eight weeks (built). The research counts in
+  weeks, not classes, and eight is on the cautious side (TRAINING.md, 9).
+- **Sharing a board:** start with the floor rows. madCode: "and maybe row weights only", which
+  needs asking (the rows' weights, or the rower?) before it is built.
+- **The morning page:** it depends on the project. Spotter belongs on Carry's page; it would
+  not belong on newspapeRSS's, nor share one with the BART widget or Jekyll Poster. Both
+  skills should say: a project shares a page only with a project it works beside.
+- **"One thing per cycle":** the project's own pace wins when it states one.
+- **The emulator and watchdog section:** move it to `practices/android.md`.
+- **`practices/lifecycle.md`:** point at the handle-issues skill instead of restating it.
+  (These four are written into the skills and practices, 2026-11-23.)
 
-What is left of step 6 (cycle 31), each needing madCode's word on what it should do:
+Still open:
 
-- **Sorting a word on the review list.** DESIGN says each new word is sorted once: which
-  movement, which variation, harder or easier, or filler, and the answer is an event in the
-  log. How should the phone ask? Proposed first step: two answers only, "ignore this word"
-  (filler) and "it's another name for …" with a movement picked from a search box; variations
-  and "harder or easier" later, as a proposal with mockups. An answer changes how every later
-  board reads, so it shouldn't be guessed at.
-- **Sharing a board** when nobody posted the class's workout. What should go out, and where?
-  The phone only knows a borrowed board and the rows logged. Proposed: the lines of the rows
-  you logged or added, in the board's words, never a weight, shown in full first, then handed
-  to Android's share sheet for you to post. There is still no Reddit key in the app. Is that
-  the right content, or is the tread and rower part wanted too, typed in?
-
-From the instructions pass (cycle 28), where two instructions disagree and which one stands is
-madCode's to say:
-
-- **The morning page.** The cycles skill says each project keeps a page of its own; the
-  new-project skill says a project gets a section on an existing page, which is what Spotter
-  has.
-- **"One thing per cycle"** in the cycles skill, against madCode's "30 minutes apart: take a
-  step-sized slice" for Spotter, which three cycles since have followed by shipping two or
-  three small things together.
-- **The emulator and watchdog section** of the cycles skill (28 lines) is read every cycle and
-  Spotter has no emulator: move it to `practices/android.md`?
-- **`practices/lifecycle.md`** restates the handle-issues skill's approval rule and sorting
-  table; one could point at the other.
+- **A history row that doesn't say how many dumbbells** takes the movement list's usual number, seeded
+  from madCode's answers and counted on the home screen. Watch for one that proves wrong.
+  The replay tool can still be given a counts file (COUNTS-FORMAT.md).
 
 Settled on 2026-11-22: up after two clean sessions or one that felt easy (built, cycle 22); a
 ladder's one number is its heaviest round's (as built; "+ Each round" for the rest, built in
