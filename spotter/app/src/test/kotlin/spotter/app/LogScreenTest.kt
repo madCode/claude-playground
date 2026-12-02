@@ -95,9 +95,9 @@ class LogScreenTest {
         compose.onNodeWithText("Log this class").performClick()
         compose.onNodeWithContentDescription("8 x close grip chest press (explosive): done as listed").performScrollTo().performClick()
         compose.onNodeWithContentDescription("8 x deadlift: changed").performScrollTo().performClick()
-        // Opening the rack logs nothing: no made-up set until a weight is picked. Only the row
-        // ticked above says "Logged".
-        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(1)
+        // Opening the rack logs nothing: no made-up set until a weight is picked. The row
+        // ticked above says so in its tick, and adds no line.
+        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
         compose.onNodeWithText("Heaviest dumbbell, lb. Last time: 2×40.").assertIsDisplayed()
         compose.onNodeWithContentDescription("8 x deadlift: 45 pounds").performScrollTo().performClick()
         compose.onNodeWithContentDescription("less, 8 x deadlift: 8 reps").performScrollTo().performClick()
@@ -105,7 +105,7 @@ class LogScreenTest {
         compose.onNodeWithText("Logged: 2×45 · 7 reps · twinge").performScrollTo().assertIsDisplayed()
         // A bodyweight row is ticked like any other: done, with nothing held.
         compose.onNodeWithContentDescription("8 x tricep push-up: done as listed").performScrollTo().performClick()
-        compose.onNodeWithText("Logged: done · 8 reps").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("8 x tricep push-up, logged: no weight").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("One dumbbell or two?").assertDoesNotExist()
         shoot("log-no-weight")
         compose.onNodeWithText("Logged: 2×45 · 7 reps · twinge").performScrollTo()
@@ -209,12 +209,23 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").assertIsSelected()
         compose.onNodeWithContentDescription("8 - 10 x deadlift: did 10").assertIsNotSelected()
         compose.onNodeWithContentDescription("8 - 10 x deadlift: changed").assertIsNotSelected()
-        compose.onNodeWithText("Logged: 2×40 · 9 reps").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift, logged: 2×40").performScrollTo().assertIsDisplayed()
+        // Tapped again, the count is taken back, as a tick is.
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").performClick()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").assertIsNotSelected()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift, logged: 2×40").assertDoesNotExist()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").performClick()
+        // With its rack open, the same tap closes the rack and keeps the count.
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: changed").performClick()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").performClick()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: 45 pounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").assertIsSelected()
         shoot("log-range")
         // Another count replaces the first; felt easy stays one tap beside it.
         compose.onNodeWithContentDescription("8 - 10 x deadlift: did 10").performClick()
         compose.onNodeWithContentDescription("8 - 10 x deadlift: felt easy").performClick()
-        compose.onNodeWithText("Logged: 2×40 · 10 reps · felt easy").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: did 10").assertIsSelected()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: felt easy").assertIsSelected()
         // On a row being changed, a count is that set's reps: the weight and the twinge stay.
         compose.onNodeWithContentDescription("8 - 10 x deadlift: changed").performClick()
         compose.onNodeWithContentDescription("8 - 10 x deadlift: 45 pounds").performClick()
@@ -228,7 +239,7 @@ class LogScreenTest {
 
     // A sheet number with no count (an imported history that didn't say): the tick starts at
     // the lift's usual two, the person's "one" stands over it, and the row is still as
-    // listed, with "felt easy" beside it, however often it is ticked again.
+    // listed, with "felt easy" beside it.
     @Test
     fun thePersonsCountStandsOverTheUsualOne() {
         val deadlift = identity.read(spotter.coach.BoardLine.read("8 x deadlift").words) as spotter.coach.Reading.Known
@@ -237,14 +248,12 @@ class LogScreenTest {
         show(Today.of(board(monday), log.entries(), identity, vocabulary, unsaid) as Today.Showing) { _, d -> saved = d }
         compose.onNodeWithText("Log this class").performClick()
         compose.onNodeWithContentDescription("8 x deadlift: done as listed").performScrollTo().performClick()
-        compose.onNodeWithText("Logged: 2×40 · 8 reps").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("8 x deadlift, logged: 2×40").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("8 x deadlift: one dumbbell").performScrollTo().performClick()
-        compose.onNodeWithText("Logged: 1×40 · 8 reps").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("8 x deadlift, logged: 1×40").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("8 x deadlift: done as listed").assertIsSelected()
         compose.onNodeWithContentDescription("8 x deadlift: felt easy").performScrollTo().assertIsDisplayed()
         shoot("log-usual-count")
-        compose.onNodeWithContentDescription("8 x deadlift: done as listed").performClick()
-        compose.onNodeWithText("Logged: 1×40 · 8 reps").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Save").performClick()
         assertEquals(1, saved!!.rows.values.single().count)
     }
@@ -259,6 +268,85 @@ class LogScreenTest {
         compose.onNodeWithText("Log · 2G · Mon 16 Nov · 9:50").assertIsDisplayed()
     }
 
+    // Ticking down a class, the rows keep their place: a tick adds no line, its "felt easy" has
+    // its room kept, and what was logged shows in bold where the sheet's number was. A second
+    // tap takes the tick back. A rack closes itself when another row is ticked, and its row
+    // then shows the weight picked the same way (madCode, 2026-12-02).
+    @Test
+    fun rowsKeepTheirPlaceAsTheyAreTicked() {
+        save(today(monday), LogDraft().with(today(monday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8)))
+        var saved: LogDraft? = null
+        show(today(saturday)) { _, d -> saved = d }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x deadlift"
+        val next = "8 x tricep push-up"
+        fun top(what: String) = compose.onNodeWithContentDescription(what).fetchSemanticsNode().positionInRoot.y
+        val before = top("$next: done as listed")
+        compose.onNodeWithContentDescription("$row: done as listed").performClick()
+        assertEquals(before, top("$next: done as listed"))
+        compose.onAllNodesWithText("Logged:", substring = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription("$row, logged: 2×40").assertIsDisplayed()
+        compose.onNodeWithContentDescription("$row: clear").assertDoesNotExist()
+        compose.onNodeWithContentDescription("$row: felt easy").performClick()
+        assertEquals(before, top("$next: done as listed"))
+        shoot("log-ticked")
+        compose.onNodeWithContentDescription("$row: done as listed").performClick()
+        compose.onNodeWithContentDescription("$row: done as listed").assertIsNotSelected()
+        compose.onNodeWithContentDescription("$row, logged: 2×40").assertDoesNotExist()
+        assertEquals(before, top("$next: done as listed"))
+        // Changed, then on to the next row: the rack goes, and the weight stays in bold.
+        compose.onNodeWithContentDescription("$row: changed").performClick()
+        compose.onNodeWithContentDescription("$row: 45 pounds").performClick()
+        compose.onNodeWithContentDescription("$next: done as listed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: 45 pounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription("$row, logged: 2×45").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Logged: 2×45 · 8 reps").assertExists()
+        compose.onNodeWithContentDescription("$row: clear").assertExists()
+        compose.onNodeWithContentDescription("$next, logged: no weight").assertExists()
+        shoot("log-changed-closed")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(setOf(spotter.coach.RowLog(45, 2, 8), spotter.coach.RowLog(0, null, 8)), saved!!.rows.values.toSet())
+    }
+
+    // The tick tapped with the row's own rack open says "as listed after all": the rack goes and
+    // what is logged stays. Only on a closed, ticked row does a second tap take the tick back,
+    // and of a saved class that is a row removed on Save. The same on a range's counts.
+    @Test
+    fun aSecondTapClearsOnlyAClosedTickedRow() {
+        save(today(monday), LogDraft().with(today(monday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8)))
+        save(today(saturday), LogDraft().with(today(saturday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8, easy = true)))
+        var saved: Pair<Today.Showing, LogDraft>? = null
+        show(today(saturday)) { t, d -> saved = t to d }
+        compose.onNodeWithText("Change the log (1 logged)").performScrollTo().performClick()
+        val row = "8 x deadlift"
+        compose.onNodeWithContentDescription("$row: done as listed").assertIsSelected()
+        compose.onNodeWithContentDescription("$row: changed").performClick()
+        compose.onNodeWithContentDescription("$row: done as listed").performClick()
+        compose.onNodeWithContentDescription("$row: 45 pounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription("$row: done as listed").assertIsSelected()
+        compose.onNodeWithContentDescription("$row: felt easy").assertIsSelected()
+        compose.onNodeWithContentDescription("$row: done as listed").performClick()
+        compose.onNodeWithContentDescription("$row: done as listed").assertIsNotSelected()
+        compose.onNodeWithText("Save").performClick()
+        assertTrue(saved!!.second.rows.isEmpty())
+        save(saved!!.first, saved!!.second)
+        assertTrue(Journal.live(log.entries()).none { it.date == saturday })
+    }
+
+    // "Felt easy" said of a push-up in its rack isn't the tick's word ("felt hard"), so the row
+    // is a changed one and says so when closed.
+    @Test
+    fun feltEasyOnABodyweightRowIsShown() {
+        show(today(saturday)) { _, _ -> }
+        compose.onNodeWithText("Log this class").performClick()
+        val row = "8 x tricep push-up"
+        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: felt easy").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$row: changed").performScrollTo().performClick()
+        compose.onNodeWithText("Logged: done · 8 reps · felt easy").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$row: clear").assertExists()
+    }
+
     // "Felt easy" is one tap beside the tick, and the row is still as listed with it.
     @Test
     fun feltEasyIsOneTapOnATickedRow() {
@@ -269,11 +357,9 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 x deadlift: felt easy").assertDoesNotExist()
         compose.onNodeWithContentDescription("8 x deadlift: done as listed").performClick()
         compose.onNodeWithContentDescription("8 x deadlift: felt easy").performClick()
-        // Tapping the tick again keeps it.
-        compose.onNodeWithContentDescription("8 x deadlift: done as listed").performClick()
         compose.onNodeWithContentDescription("8 x deadlift: done as listed").assertIsSelected()
+        compose.onNodeWithContentDescription("8 x deadlift: felt easy").assertIsSelected()
         compose.onNodeWithContentDescription("8 x deadlift: changed").assertIsNotSelected()
-        compose.onNodeWithText("Logged: 2×40 · 8 reps · felt easy").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Save").performClick()
         assertEquals(spotter.coach.RowLog(40, 2, 8, easy = true), saved!!.rows.values.single())
     }
@@ -463,6 +549,8 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("$ladder: 20 pounds").performScrollTo().performClick()
         compose.onNodeWithContentDescription("8 x deadlift: pick a weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("8 x deadlift: 40 pounds").performScrollTo().performClick()
+        compose.onAllNodesWithText("+ Each round").assertCountEquals(0)
+        compose.onNodeWithContentDescription("$ladder: pick a weight").performScrollTo().performClick()
         compose.onAllNodesWithText("+ Each round").assertCountEquals(1)
         compose.onNodeWithContentDescription("$ladder: a weight for each round").performScrollTo().performClick()
         compose.onNodeWithText("Round 2 · 8 reps").performScrollTo().assertIsDisplayed()
@@ -760,16 +848,17 @@ class LogScreenTest {
         compose.onNodeWithText("One dumbbell or two?").assertExists()
         assertEquals(before, top("$third: felt hard") - top("$third: changed"))
         compose.onNodeWithContentDescription("$third: clear").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("$listed: changed").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$listed: 30 pounds").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×30 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
         // A row the sheet has no number for, done without the dumbbells.
         val fresh = "8 x close grip chest press (explosive)"
-        compose.onNodeWithContentDescription("$fresh: pick a weight").performScrollTo().performClick()
         // A weight picked after "No weight" is a fresh pick, with the count a pick has.
         compose.onNodeWithContentDescription("$listed: no weight").performScrollTo().performClick()
         compose.onNodeWithText("Logged: done · 8 reps · easier version").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("$listed: 30 pounds").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 2×30 · 8 reps · easier version").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$fresh: pick a weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$fresh: no weight").performScrollTo().performClick()
         compose.onNodeWithText("Logged: done · 8 reps").performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText("One dumbbell or two?").assertCountEquals(0)
@@ -799,9 +888,9 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("$row: one dumbbell").performScrollTo().performClick()
         compose.onNodeWithText("Logged: 1×10 · 8 reps").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("$row: done as listed").performScrollTo().performClick()
-        compose.onNodeWithText("Logged: done · 8 reps").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$row, logged: no weight").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("$row: felt hard").performScrollTo().performClick()
-        compose.onNodeWithText("Logged: done · 8 reps · felt hard").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("$row: felt hard").assertIsSelected()
         compose.onNodeWithText("Save").performClick()
         assertEquals(spotter.coach.RowLog(0, null, 8, hard = true), saved!!.rows.values.single())
     }
@@ -887,11 +976,36 @@ class LogShortPhoneTest {
         compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown) }
         compose.onNodeWithText("Log this class").performScrollTo().performClick()
         val row = "8 x deadlift"
+        // With a rack open above, which the tap closes: the row is still found whole.
+        compose.onNodeWithContentDescription("8 x chest press: pick a weight").performScrollTo().performClick()
         compose.onNodeWithContentDescription("$row: pick a weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("8 x chest press: 3 pounds").assertDoesNotExist()
         // Whole, not a sliver under the top edge.
         compose.onNodeWithText(row).assertIsDisplayed()
         val button = compose.onNodeWithContentDescription("$row: pick a weight").assertIsDisplayed().fetchSemanticsNode()
         assertEquals(button.size.height.toFloat(), button.boundsInRoot.height)
         compose.onNodeWithContentDescription("$row: 3 pounds").assertIsDisplayed()
+    }
+
+    // A rack closing above the row just ticked doesn't pull that row from under the thumb: the
+    // page is scrolled back by the rack's height.
+    @Test
+    fun aRackClosingAboveLeavesTheTappedRowInPlace() {
+        val identity = Identity(Vocabulary.starting())
+        val day = LocalDate.of(2026, 11, 21)
+        val lines = listOf("chest press", "squat", "front squat", "tricep push-up", "bent over row", "shoulder press", "deadlift").map { "* 8 x $it" }
+        val board = TodaysBoard.Lines(BookedClass("2G", day, day.atTime(9, 50), "Orange 60 Min 2G"), lines)
+        val shown = Today.of(board, emptyList(), identity, Vocabulary.starting()) as Today.Showing
+        compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = shown) }
+        compose.onNodeWithText("Log this class").performScrollTo().performClick()
+        val tick = "8 x tricep push-up: done as listed"
+        fun top() = compose.onNodeWithContentDescription(tick).fetchSemanticsNode().positionInRoot.y
+        compose.onNodeWithContentDescription("8 x chest press: pick a weight").performScrollTo().performClick()
+        compose.onNodeWithContentDescription(tick).performScrollTo()
+        val before = top()
+        compose.onNodeWithContentDescription(tick).performClick()
+        compose.onNodeWithContentDescription("8 x chest press: 3 pounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription(tick).assertIsSelected()
+        assertEquals(before, top())
     }
 }

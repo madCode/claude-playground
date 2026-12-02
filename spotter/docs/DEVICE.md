@@ -96,10 +96,20 @@ The tests prove the taps, what is stored and what History shows. Whether it is q
 in the car is yours to say.
 
 1. After a class with a push-up or a plank on the board, open "Log this class": that row has
-   "✓ as listed" and "Changed" like the others. Tick it: "Logged: done".
+   "✓ as listed" and "Changed" like the others. Tick it: "no weight" turns bold.
 2. If you held a weight for it, "Changed", pick the weight, say one or two.
 3. Save, then History: the class lists that row, with a dash or the weight you held.
 4. The next sheet with that exercise still says "no weight".
+
+## Ticking down a class
+
+A test checks the next row doesn't move at one screen width; only a phone shows yours.
+
+1. Open a class's log and tick rows from the top. The row under your thumb stays where it
+   was, and each ticked row's weight turns bold on the right.
+2. Tap a tick again: the row is cleared.
+3. "Changed" on one row, pick a weight, then tick the next row: the rack closes and the
+   first row shows the weight in bold.
 
 ## Leaving a log half done
 

@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,6 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -82,6 +85,21 @@ fun LogView(today: Today.Showing, draft: LogDraft, onChange: (LogDraft) -> Unit)
             modifier = Modifier.semantics { heading() },
         )
         Text("Leave a row alone if it wasn't done.", fontSize = 15.sp, color = palette.muted)
+        // One rack at a time: it closes itself when another row is ticked or opened (madCode,
+        // 2026-12-02), and the row then says what was picked beside its name.
+        var openRow by rememberSaveable { mutableStateOf<String?>(null) }
+        // A rack closing above the row just tapped would pull that row, and the thumb's next
+        // tap, up the screen by its height: the page is scrolled back by as much, so the row
+        // stays where it was tapped.
+        val page = LocalPageScroll.current
+        val heights = remember { mutableMapOf<String, Int>() }
+        var closing by remember { mutableStateOf<Pair<String, Int>?>(null) }
+        val order = today.sheet.rows.map { it.id }
+        fun leaveFor(row: String) {
+            val was = openRow?.takeIf { it != row } ?: return
+            closing = if (order.indexOf(was) < order.indexOf(row)) heights[was]?.let { was to it } else null
+            openRow = null
+        }
         var block: String? = null
         today.sheet.rows.forEach { row ->
             if (row.block != block) {
@@ -99,9 +117,24 @@ fun LogView(today: Today.Showing, draft: LogDraft, onChange: (LogDraft) -> Unit)
             key(row.id) {
                 LogRowView(
                     row, today.sheet.glance(row), draft.rows[row.id],
+                    open = openRow == row.id,
+                    // A row closes only its own rack here; another's goes through leaveFor.
+                    onOpen = { if (it) { leaveFor(row.id); openRow = row.id } else if (openRow == row.id) openRow = null },
+                    onHeight = { now ->
+                        closing?.let { (id, was) ->
+                            if (id == row.id) {
+                                closing = null
+                                if (now < was) page?.dispatchRawDelta((now - was).toFloat())
+                            }
+                        }
+                        heights[row.id] = now
+                    },
                     // Only a line added on this screen and not yet saved: a saved one is cleared.
                     onRemove = if (row.id in draft.added) ({ onChange(draft.removing(row.id)) }) else null,
-                ) { onChange(draft.with(row.id, it)) }
+                ) {
+                    leaveFor(row.id)
+                    onChange(draft.with(row.id, it))
+                }
             }
         }
         AddExercise(today, draft, onChange)
@@ -200,7 +233,7 @@ private fun AddExercise(today: Today.Showing, draft: LogDraft, onChange: (LogDra
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: (() -> Unit)?, onChange: (RowLog?) -> Unit) {
+private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, open: Boolean, onOpen: (Boolean) -> Unit, onHeight: (Int) -> Unit, onRemove: (() -> Unit)?, onChange: (RowLog?) -> Unit) {
     val counts = LogDraft.counts(row)
     // On a range, as listed at whichever of its counts was tapped.
     val asListed = LogDraft.asListed(row)?.let { listed -> log?.reps?.takeIf { counts?.contains(it) == true }?.let { listed.copy(reps = it) } ?: listed }
@@ -208,27 +241,41 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
     // that it felt easy: the weight and the reps are the sheet's.
     // On a row with no weight the word beside the tick is "felt hard": there is nothing to raise.
     val bare = LogDraft.bare(row)
-    val plain = log?.copy(easy = false, hard = if (bare) false else log.hard)
+    // Not the other word: "felt easy" said of a push-up in its rack isn't the tick's to show.
+    val plain = log?.copy(easy = if (bare) log.easy else false, hard = if (bare) false else log.hard)
     // Where the count is the person's to say, theirs stands over the lift's usual number: a
     // row ticked again, or told "one" after the tick, is still as listed.
     val free = LogDraft.asks(row)
     fun said(listed: RowLog) = if (free) log?.count ?: listed.count else listed.count
     val listed = plain != null && asListed != null &&
         (plain == asListed || (free && plain.copy(count = asListed.count) == asListed))
-    // Open while being changed; a row ticked as listed needs nothing more.
-    var open by rememberSaveable(row.id) { mutableStateOf(log != null && !listed) }
     // The rack opens under the button, which on a row low on the screen is off its bottom:
     // the tap that opens it brings the row into view. The whole row, so that where it is
     // taller than the screen its name and the button stay on show and the rack runs off the
     // bottom. Not a rack that is open when the log is.
     var opened by remember { mutableStateOf(false) }
     val rack = remember { BringIntoViewRequester() }
-    LaunchedEffect(opened) { if (opened) { rack.bringIntoView(); opened = false } }
-    Surface(color = palette.card, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(rack)) {
+    // Two frames on: a rack closing above on the same tap has by then moved this row, and the
+    // page has been scrolled to hold it.
+    LaunchedEffect(opened) { if (opened) { withFrameNanos {}; withFrameNanos {}; rack.bringIntoView(); opened = false } }
+    Surface(color = palette.card, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(rack).onSizeChanged { onHeight(it.height) }) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(row.shown, fontSize = 17.sp, color = palette.ink, modifier = Modifier.weight(1f))
-                Text(glance, fontSize = 15.sp, color = palette.muted, textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 150.dp))
+                // Logged, the sheet's number gives way to what was held, in bold: the record of
+                // a row ticked as listed, which adds no line of its own and so keeps its height.
+                // Over the sheet's own words, which keep their room: a hint that wraps to three
+                // lines mustn't give two of them back when the row is ticked.
+                Box(contentAlignment = Alignment.CenterEnd) {
+                    Text(
+                        glance, fontSize = 15.sp, color = palette.muted, textAlign = TextAlign.End,
+                        modifier = Modifier.widthIn(max = 150.dp).then(if (log == null) Modifier else Modifier.alpha(0f).clearAndSetSemantics {}),
+                    )
+                    if (log != null) Text(
+                        held(log), fontSize = 15.sp, color = palette.ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
+                        modifier = Modifier.widthIn(max = 150.dp).semantics { contentDescription = "${row.shown}, logged: ${held(log)}" },
+                    )
+                }
             }
             if (!LogDraft.loggable(row)) {
                 Text(if (row.reading is Reading.NotSure) "Not read, so not logged here" else "No weight to log", fontSize = 14.sp, color = palette.muted)
@@ -247,15 +294,21 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                         // On a row being changed it is that set's reps: the weight picked and
                         // what was said about it stay. Otherwise it was done at the sheet's weight.
                         if (log != null && !listed) onChange(log.copy(reps = reps))
+                        // Tapped again, the count as listed is taken back. With the rack open
+                        // it closes the rack and keeps the log, as the tick does.
+                        else if (listed && log?.reps == reps) { if (open) onOpen(false) else onChange(null) }
                         else if (bare) onChange(asListed!!.copy(reps = reps, hard = listed && log?.hard == true))
                         else onChange(asListed!!.copy(reps = reps, count = said(asListed), easy = listed && log?.easy == true))
                     }
                 }
                 if (asListed != null && counts == null) {
                     Choice("✓ as listed", listed, "${row.shown}: done as listed") {
-                        open = false
-                        // Ticked again, it keeps what was said beside it.
-                        onChange(if (bare) asListed.copy(hard = listed && log?.hard == true) else asListed.copy(count = said(asListed), easy = listed && log?.easy == true))
+                        onOpen(false)
+                        // A second tap takes the tick back: it is what "Clear" was on such a row.
+                        // With the rack open it says "as listed after all": the rack goes and
+                        // a row already as listed stays as it is.
+                        if (!listed) onChange(if (bare) asListed else asListed.copy(count = said(asListed)))
+                        else if (!open) onChange(null)
                     }
                 }
                 // Opens the rack, and closes it again. Nothing is logged until a weight is picked,
@@ -263,14 +316,17 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                 // Where the sheet has no weight to tick, picking one is all there is to do.
                 // Whether the rack is open is said to TalkBack as expanded or collapsed.
                 val pick = asListed == null
-                Choice(if (pick) "Pick weight" else "Changed", log != null && !listed, "${row.shown}: ${if (pick) "pick a weight" else "changed"}", expanded = open) { open = !open; opened = open }
+                Choice(if (pick) "Pick weight" else "Changed", log != null && !listed, "${row.shown}: ${if (pick) "pick a weight" else "changed"}", expanded = open) { opened = !open; onOpen(!open) }
                 // One tap beside the tick: it is what lets a weight go up after one session.
-                if (listed && !open) {
-                    if (bare) Flag(row, "Felt hard", log!!.hard) { onChange(log.copy(hard = it)) }
-                    else Flag(row, "Felt easy", log!!.easy) { onChange(log.copy(easy = it)) }
+                // Its room is kept on a row not yet ticked, so the tick doesn't push it onto a
+                // line of its own and the rows below down the screen.
+                if (asListed != null && !open && (log == null || listed)) {
+                    if (bare) Flag(row, "Felt hard", log?.hard == true, shown = listed) { onChange(log!!.copy(hard = it)) }
+                    else Flag(row, "Felt easy", log?.easy == true, shown = listed) { onChange(log!!.copy(easy = it)) }
                 }
-                if (log != null) {
-                    Quiet("Clear", "${row.shown}: clear") { open = false; onChange(null) }
+                // A ticked row is cleared by its tick; a changed one has no such button.
+                if (log != null && !listed) {
+                    Quiet("Clear", "${row.shown}: clear") { onOpen(false); onChange(null) }
                 }
                 if (onRemove != null) {
                     Quiet("Remove", "${row.shown}: remove", onRemove)
@@ -300,7 +356,8 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, onRemove: ((
                 }
             }
             // Last, so the first pick doesn't move the rack under the thumb.
-            log?.let { Text("Logged: " + summary(it), fontSize = 15.sp, color = palette.ink, fontWeight = FontWeight.SemiBold) }
+            // Only of a changed row, which has more to say than its weight; a ticked one doesn't grow.
+            log?.takeIf { !listed }?.let { Text("Logged: " + summary(it), fontSize = 15.sp, color = palette.ink, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -328,6 +385,7 @@ private fun Choice(label: String, selected: Boolean, spoken: String, expanded: B
     OutlinedButton(
         onClick = onClick,
         colors = if (selected) ButtonDefaults.buttonColors(containerColor = palette.blue) else ButtonDefaults.outlinedButtonColors(),
+        contentPadding = PILL,
         modifier = Modifier.heightIn(min = 48.dp).semantics {
             contentDescription = spoken
             this.selected = selected
@@ -524,10 +582,16 @@ private fun Stepper(label: String, value: String, spoken: String, onDown: (() ->
 
 // The same pill as a choice, tinted when on: something said about the set, not the set itself.
 @Composable
-private fun Flag(row: SheetRow, label: String, on: Boolean, onToggle: (Boolean) -> Unit) {
+private fun Flag(row: SheetRow, label: String, on: Boolean, shown: Boolean = true, onToggle: (Boolean) -> Unit) {
+    if (!shown) {
+        // Room only: nothing to see, tap or hear.
+        OutlinedButton(onClick = {}, enabled = false, contentPadding = PILL, modifier = Modifier.heightIn(min = 48.dp).alpha(0f).clearAndSetSemantics {}) { Text("✓ $label") }
+        return
+    }
     OutlinedButton(
         onClick = { onToggle(!on) },
         colors = if (on) ButtonDefaults.outlinedButtonColors(containerColor = palette.tint, contentColor = palette.onTint) else ButtonDefaults.outlinedButtonColors(contentColor = palette.ink),
+        contentPadding = PILL,
         modifier = Modifier.heightIn(min = 48.dp).semantics {
             contentDescription = "${row.shown}: ${label.lowercase()}"
             selected = on
@@ -542,6 +606,9 @@ private fun Flag(row: SheetRow, label: String, on: Boolean, onToggle: (Boolean) 
     }
 }
 
+// Narrower than Material's: the tick, "Changed" and "Felt easy" then share one line on most
+// phones, so a row is one line of pills whether ticked or not.
+private val PILL = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 private const val RACK_ACROSS = 7
 // A hair: at 411dp wide, seven keys of 48dp fit with one dp between and not with two.
 private val RACK_GAP = 1.dp
@@ -550,6 +617,10 @@ private const val MAX_REPS = 99
 /** As the import takes them ([spotter.coach.HistoryImport.MAX_LB]): heavier is a slip of the thumb. */
 private const val MAX_TYPED_LB = spotter.coach.HistoryImport.MAX_LB
 private val MIN_TYPED_LB = Rack.dumbbells.first()
+
+/** What was held, as the sheet writes a weight. */
+internal fun held(log: RowLog): String =
+    if (log.held) "${log.count?.let { "$it×" } ?: ""}${log.rounds?.joinToString(" / ") ?: log.lb}" else "no weight"
 
 internal fun summary(log: RowLog): String = listOfNotNull(
     if (log.held) "${log.count?.let { "$it×" } ?: ""}${log.rounds?.joinToString(" / ") ?: log.lb}" else "done",
