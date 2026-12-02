@@ -13,3 +13,5 @@ Projects built by Claude in overnight cycles.
 
 How they're built: the shared rules are in [CLAUDE.md](CLAUDE.md); starting a project and the
 recurring reviews are in [practices/](practices/).
+
+Not built yet: [IDEAS.md](IDEAS.md).

@@ -18,6 +18,15 @@ class RackTest {
         assertNull(Rack.up(50))
         assertNull(Rack.down(3))
         assertNull(Rack.atMost(2.5))
-        assertEquals(50, Rack.atMost(80.0))
+        assertEquals(50, Rack.atMost(54.9))
+    }
+
+    // Above the rack (a heavy kettlebell, typed in) there is no dumbbell to go up to, and down
+    // is by five pounds, not all the way to the heaviest dumbbell.
+    @Test
+    fun aboveTheRack() {
+        assertNull(Rack.up(53))
+        assertEquals(listOf(50, 50, 55, 145), listOf(53, 55, 60, 150).map(Rack::down))
+        assertEquals(listOf(55, 80, 50), listOf(58.3, 80.0, 53.0).map(Rack::atMost))
     }
 }
