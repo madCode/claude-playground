@@ -11,6 +11,7 @@
    ],
    "two dumbbells": [
     "dumbbells",
+    "dbs",
     "double dumbbell",
     "double dumbbells",
     "two dumbbells",
@@ -20,8 +21,7 @@
    ],
    "dumbbell": [
     "dumbbell",
-    "db",
-    "dbs"
+    "db"
    ],
    "y-bell": [
     "y-bell",
@@ -35,13 +35,6 @@
    ],
    "trx": [
     "trx"
-   ],
-   "band": [
-    "band",
-    "banded",
-    "mini band",
-    "mini-band",
-    "bands"
    ],
    "bodyweight": [
     "bodyweight",
@@ -67,7 +60,8 @@
     "single-leg",
     "one leg",
     "one-leg",
-    "sl"
+    "sl",
+    "balance"
    ],
    "split": [
     "split stance",
@@ -101,7 +95,11 @@
    "rear foot elevated": [
     "rfe",
     "rear foot elevated",
-    "rear-foot elevated"
+    "rear-foot elevated",
+    "rear foot on bench"
+   ],
+   "b-stance": [
+    "b-stance"
    ]
   },
   "position": {
@@ -132,9 +130,6 @@
    "bear plank": [
     "bear plank"
    ],
-   "lying": [
-    "lying"
-   ],
    "front loaded": [
     "front loaded",
     "front-loaded"
@@ -144,31 +139,45 @@
    ],
    "low bench": [
     "low bench"
-   ],
-   "prone": [
-    "prone",
-    "face down"
-   ],
-   "supine": [
-    "supine",
-    "face up"
    ]
   },
   "stability": {
    "bosu": [
     "bosu",
     "on bosu",
-    "feet on bosu",
     "on the bosu"
+   ],
+   "feet on bosu": [
+    "feet on bosu"
+   ],
+   "hands on bosu": [
+    "hands on bosu",
+    "hand on bosu"
+   ],
+   "hand on bench": [
+    "hand on bench",
+    "hand on the bench"
+   ],
+   "foot on bench": [
+    "foot on bench",
+    "foot on the bench"
+   ],
+   "feet in straps": [
+    "feet in straps",
+    "feet in the straps"
+   ],
+   "rear foot on bosu": [
+    "rear foot on bosu"
+   ],
+   "kickstand": [
+    "with kickstand"
    ]
   },
   "grip": {
    "close": [
     "close grip",
     "close-grip",
-    "close",
-    "narrow grip",
-    "narrow"
+    "narrow grip"
    ],
    "neutral": [
     "neutral grip",
@@ -194,9 +203,6 @@
     "pulses",
     "pulsing"
    ],
-   "half": [
-    "half"
-   ],
    "slow": [
     "slow"
    ],
@@ -210,10 +216,6 @@
    ],
    "eccentric": [
     "eccentric"
-   ],
-   "full range": [
-    "full",
-    "full range"
    ],
    "stick": [
     "stick it"
@@ -255,6 +257,9 @@
    "light": [
     "light",
     "lighter"
+   ],
+   "moderate": [
+    "moderate"
    ]
   },
   "band": {
@@ -266,12 +271,47 @@
    ],
    "high": [
     "high band"
+   ],
+   "on": [
+    "band",
+    "banded",
+    "mini band",
+    "mini-band",
+    "bands"
    ]
   },
   "alternating": {
    "yes": [
     "alt",
-    "alternating"
+    "alternating",
+    "switch alt"
+   ]
+  },
+  "range": {
+   "half": [
+    "half"
+   ],
+   "full": [
+    "full",
+    "full range"
+   ]
+  },
+  "lying": {
+   "yes": [
+    "lying"
+   ],
+   "prone": [
+    "prone",
+    "face down"
+   ],
+   "supine": [
+    "supine",
+    "face up"
+   ]
+  },
+  "torso": {
+   "hinged": [
+    "hinge"
    ]
   }
  },
@@ -312,7 +352,10 @@
   "the",
   "a",
   "on",
-  "for"
+  "for",
+  "count & check reps",
+  "count and check reps",
+  "anchor"
  ],
  "scheme": [
   "x",
@@ -335,5 +378,29 @@
   "l",
   "right",
   "left"
- ]
+ ],
+ "scoped": {
+  "wide": {
+   "bicep curl": [
+    "grip",
+    "wide"
+   ]
+  },
+  "shoulders on bench": {
+   "glute bridge": [
+    "position",
+    "bench"
+   ]
+  },
+  "feet on bench": {
+   "mountain climber": [
+    "position",
+    "decline"
+   ],
+   "knee drive": [
+    "position",
+    "decline"
+   ]
+  }
+ }
 }

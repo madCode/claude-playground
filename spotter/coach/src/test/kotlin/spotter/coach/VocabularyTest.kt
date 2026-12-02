@@ -68,14 +68,15 @@ class VocabularyTest {
     @Test
     fun whereTheBandOrBosuGoesIsAVariation() {
         assertEquals(Variation("band", "mid"), words.lookup("mid band"))
-        assertEquals(Variation("stability", "bosu"), words.lookup("feet on bosu"))
+        assertEquals(Variation("stability", "feet on bosu"), words.lookup("feet on bosu"))
         assertEquals("plank pop", movement("plank pops"))
     }
 
-    // "wide" is a stance on a squat and a grip on a curl, so on its own it is no one thing.
+    // "wide" is a stance on a squat and a grip on a curl, so on its own it is a grip only on the
+    // curl madCode named.
     @Test
     fun aWordThatChangesMeaningByMovementIsLeftUnsure() {
-        assertNull(words.lookup("wide"))
+        assertEquals(Meaning.Scoped(mapOf("bicep curl" to Variation("grip", "wide"))), words.lookup("wide"))
         assertEquals(Variation("legs", "wide"), words.lookup("wide stance"))
         assertEquals(Variation("grip", "wide"), words.lookup("wide grip"))
     }
@@ -100,8 +101,8 @@ class VocabularyTest {
         assertNull(words.lookup("bulgarian split squat"))
         assertNull(words.lookup("fly"))
         assertNull(words.lookup("full v-up"))
-        assertEquals(Variation("position", "prone"), words.lookup("prone"))
-        assertEquals(Variation("position", "supine"), words.lookup("supine"))
+        assertEquals(Variation("lying", "prone"), words.lookup("prone"))
+        assertEquals(Variation("lying", "supine"), words.lookup("supine"))
     }
 
     // Board text carries word joiners and HTML entities.
@@ -121,7 +122,7 @@ class VocabularyTest {
 
     @Test
     fun aWordInNoListIsUnknown() {
-        assertNull(words.lookup("windmill"))
+        assertNull(words.lookup("zigzag"))
     }
 
     @Test
@@ -157,7 +158,7 @@ class VocabularyTest {
 
     @Test
     fun theLongestPhraseIsKnown() {
-        // "count and remember reps" is four words; a reader looks that far ahead.
-        assertEquals(4, words.longestPhrase)
+        // "side-to-side push-up" is five words once hyphens fold; a reader looks that far ahead.
+        assertEquals(5, words.longestPhrase)
     }
 }

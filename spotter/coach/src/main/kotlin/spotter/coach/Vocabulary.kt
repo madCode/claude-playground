@@ -14,6 +14,18 @@ data class Movement(
     val muscles: List<String> = emptyList(),
     /** Done on one leg even when the line has no stance word: lunges, step-ups (trap 10). */
     val oneLeg: Boolean = false,
+    /** Done without a weight unless the line names one: a bare "push-up" wants none (trap 6). */
+    val bodyweight: Boolean = false,
+    /**
+     * How many dumbbells it is usually done with on these boards when nobody says: 2, or 1 held
+     * in both hands. The boards are the same in every studio, so one member's experience of a
+     * lift seeds the guess for everyone (madCode, 2026-11-24). It stands behind anything
+     * anyone said, and the Log screen shows it ready to change. Null where it goes either way
+     * (a squat, a lunge).
+     */
+    val usual: Int? = null,
+    /** The same for one way of doing it, by "axis=value": a sumo squat ("legs=sumo") is one dumbbell. */
+    val usualWith: Map<String, Int> = emptyMap(),
 )
 
 /** What a phrase on a board line means. Every phrase means exactly one thing. */
@@ -27,6 +39,11 @@ sealed interface Meaning {
     data object Scheme : Meaning
     /** Carries nothing for identity or load: "rest", "finisher". */
     data object Filler : Meaning
+    /**
+     * A variation only on the movements named: "wide" is a grip on a bicep curl, and on a squat
+     * a stance no list settles. On any other movement the phrase is an unknown word.
+     */
+    data class Scoped(val byMovement: Map<String, Variation>) : Meaning
 }
 
 /**
@@ -38,6 +55,23 @@ class Vocabulary private constructor(val movements: List<Movement>, private val 
 
     /** The meaning of [phrase], or null when no list has it. */
     fun lookup(phrase: String): Meaning? = phrases[normalise(phrase)]
+
+    /**
+     * These lists with the person's own [answers] laid over them. The lists' own words win: an
+     * answer given before a list learned the word is spent, and so is one naming a movement
+     * no list has any more. The first answer for a word stands.
+     */
+    fun with(answers: List<WordAnswer>): Vocabulary {
+        if (answers.isEmpty()) return this
+        val all = phrases.toMutableMap()
+        for (answer in answers) {
+            val key = normalise(answer.word)
+            if (key.isEmpty() || key in all || !WordAnswers.sortable(answer.word)) continue
+            all[key] = if (answer.movement == null) Meaning.Filler
+            else movements.firstOrNull { it.name == answer.movement }?.let { Meaning.OfMovement(it) } ?: continue
+        }
+        return Vocabulary(movements, all)
+    }
 
     /** The longest phrase any list holds, in words: how far a reader needs to look ahead. */
     val longestPhrase: Int = phrases.keys.maxOfOrNull { it.split(' ').size } ?: 0
@@ -76,6 +110,14 @@ class Vocabulary private constructor(val movements: List<Movement>, private val 
             for ((kind, list) in words.connectors) list.forEach { add(it, Meaning.Connector(kind)) }
             words.scheme.forEach { add(it, Meaning.Scheme) }
             words.filler.forEach { add(it, Meaning.Filler) }
+            for ((phrase, byMovement) in words.scoped) {
+                val resolved = byMovement.mapValues { (name, axisValue) ->
+                    require(names.contains(normalise(name))) { "\"$phrase\" is scoped to $name, which no list has" }
+                    require(axisValue.size == 2) { "\"$phrase\" on $name needs an axis and a value" }
+                    Meaning.Variation(axisValue[0], axisValue[1])
+                }
+                add(phrase, Meaning.Scoped(resolved))
+            }
             return Vocabulary(movements, phrases)
         }
 
@@ -85,11 +127,20 @@ class Vocabulary private constructor(val movements: List<Movement>, private val 
          * "farmers carry" match the lists' spellings. Boards carry word joiners and HTML entities.
          */
         fun normalise(text: String): String =
+            normaliseText(text).replace("'", "").replace('-', ' ').replace(Regex("\\s+"), " ").trim()
+
+        /**
+         * Board text as the line reader takes it: lower case, "&amp;" as "&", no invisible
+         * characters, every dash as "-" and every kind of space as one space. Hyphens stay, since
+         * "6 - 10" is a range; [normalise] then folds them for looking words up.
+         */
+        fun normaliseText(text: String): String =
             text.lowercase()
                 .replace("&amp;", "&")
-                .replace(Regex("['’\u200b\u200c\u200d\u2060\ufeff]"), "")
-                .replace(Regex("[-\u2010\u2011\u2012\u2013\u2014]"), " ")
-                .replace(Regex("[\\s\u00a0]+"), " ")
+                .replace("’", "'")
+                .replace(Regex("[\\u200b\\u200c\\u200d\\u2060\\ufeff]"), "")
+                .replace(Regex("[\\u2010\\u2011\\u2012\\u2013\\u2014]"), "-")
+                .replace(Regex("[\\s\\u00a0]+"), " ")
                 .trim()
 
         private fun requireSchema(text: String, expected: String) {
@@ -112,4 +163,5 @@ private data class WordsFile(
     val connectors: Map<String, List<String>>,
     val filler: List<String>,
     val scheme: List<String>,
+    val scoped: Map<String, Map<String, List<String>>> = emptyMap(),
 )
