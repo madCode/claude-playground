@@ -12,9 +12,9 @@ wrong number from a right one. A board line is read in full or marked "not sure"
 with no sound basis says "new: go light". But a blank row counts against the app on the
 scorecard too, so "not sure" is something to fix, not a place to hide.
 
-It is being built beside Carry (`../carry/`), which stays in use until Spotter beats it on the
-scorecard (`docs/DESIGN.md`). Carry is a source of facts (the board feed, the exercise list, the
-board corpus), not of structure: don't copy its code or layout.
+It took over from Carry (`../carry/`), which was retired in December 2026. Carry's folder is
+still a source of facts (the board feed, the exercise list, the board corpus), not of structure:
+don't copy its code or layout.
 
 ## Layout
 
