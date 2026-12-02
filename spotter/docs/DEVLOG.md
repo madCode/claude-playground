@@ -4,23 +4,433 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Status
 
-- **The run that began on 21 November has stopped** (23 November, after cycle 32): everything
-  left in the build order waits on an answer from you. Nothing is scheduled.
-- **Built:** steps 1 to 4 in full (the coach, today's sheet, logging with export and backup,
-  history import). Step 5, strength per movement, has its first link behind a switch that is
-  off. Step 6 has the Progress card, the advice counts and the read-only list of words Spotter
-  doesn't know.
-- **Waiting on your answers** (BACKLOG, "Your call"): range ticks, an Epley "try" offer,
-  variations that share a weight (this one holds up the rest of step 5), coming back to a
-  lighter weight, how sorting a word should work and what sharing a board should send (these
-  two are what is left of step 6), and four places where the instructions disagree.
-- **Waiting on you with the phone** (DEVICE.md): choose a backup folder, import your history
-  file, and the hand checks, of which "Adding an exercise" is the newest.
-- **For the gym-coach session to run:** the replay with and without `-PperMovement`, into two
-  empty folders, and compare (REPLAY.md). The switch stays off until that says it helps.
+- **Work started again on 23 November**, in chat with madCode, after the run closed that
+  morning. Nothing is scheduled.
+- **The finding that matters most:** on realistic boards Spotter is mostly silent. An invented
+  lifter working through the board corpus got a number on 110 of 361 weighted rows, because a
+  reworded repeat ("floor pullover" after "pullover") was treated as new. The first fix is
+  in (128 of 361); the rest needs factors from madCode (BACKLOG, step 5).
+- **Built:** steps 1 to 4 in full. Step 5 has shared weights for wordings that don't change the
+  weight. Step
+  6 has the Progress card, the advice counts and the read-only list of unknown words.
+- **Built from madCode's answers today:** count buttons for a range, shared weights, the Epley
+  "try" offer, the eight-week limit, and four fixes to the instructions. Sharing a board waits
+  on what it should send.
+- **Waiting on you:** how sorting a word should work; and with the phone (DEVICE.md), choose a
+  backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Sunday 29 November 2026
+
+### The rack comes into view when it opens
+- **Why:** from the same UI pass. "Changed" on a row low on the screen opened the rack off
+  its bottom, so the next move was a swipe to find it.
+- **Shipped:** the tap that opens the rack scrolls the row into view, rack, reps and flags.
+- **Review caught:** on a short phone the rack alone was brought to the top, pushing the
+  row's name and the button just tapped off the screen. The whole row is brought into view,
+  so they stay and the rack runs off the bottom.
+
+### Save stays in reach, and leaving the log keeps it
+- **Why:** from the same UI pass. Save was under the last row, so a twelve-row class meant
+  four swipes to reach it; and Cancel, or the phone's Back (which left the app), threw the
+  log away without a word.
+- **Shipped:** a bar above the tabs with Save, "5 of 12 logged" and "Close". Close and Back
+  go to the sheet and keep what was entered; the sheet says "Continue logging" with
+  "Discard" beside it. A save shows the sheet from its top, where the logged lines are.
+- **Review caught:** with an earlier class and today's both to log, opening one's log
+  threw away what was kept for the other; and a log opened and closed untouched looked
+  begun once the board or the saved log changed under it. Each class now keeps its own, and
+  "begun" is judged against what the log held when it was opened. The count wrapped to
+  four lines at the largest text on a narrow phone, and the keyboard stayed over Save after
+  a typed weight.
+- **Not built:** "All as listed". It would tick rows that were skipped, and the rule so far
+  is that an untouched row wasn't done: madCode's call.
+
+### The Log screen's pills say what is logged
+- **Why:** a fresh reviewer walked every screen (madCode: "make sure all the clicking is
+  streamlined and all the UI elements are visible when it makes sense"). On the Log screen:
+  "Changed" was filled when the rack was open, not when the row was changed; "No weight" and
+  "Other weight" could both be filled; a flag turning on grew a tick and pushed its
+  neighbours onto another line; a typed kettlebell was asked "One dumbbell or two?"; a row
+  with nothing to tick offered only "Changed".
+- **Shipped:** every pill is filled by what is logged. A flag keeps room for its tick. "Other
+  weight" puts the keyboard up. A weight the rack doesn't list is asked "One weight or two?".
+  A row with no number says "Pick weight". A row with no weight says "If you held a
+  dumbbell".
+- **Left:** "✓ as listed" tapped after "Easier version" still drops the flag: it means "as
+  listed after all". The rest of the pass (Save in reach, Back keeping the draft, steadier
+  rows) comes in its own PRs.
+
+### "Changed" shows the flags at once, and any row can be done with no weight
+- **Why:** madCode: on a push-up, "Changed" showed only the weight keys; "easier version"
+  appeared only after tapping other things. The flags were shown once something was logged
+  for the row, and on a row with no weight nothing is until it is ticked or a weight picked.
+- **Shipped:** "Changed" shows the reps and the flags at once on every row. Said before a
+  weight is picked, a flag is said of the row as listed; where the sheet lists no weight,
+  of the row done with nothing held. A weight picked after keeps it.
+- **Also** (madCode: "I should have the option to say I did bodyweight for an exercise"):
+  "No weight" beside "Other weight", on any row. A squat listed with dumbbells and done
+  without is in the log and in History, and no part of what the coach reads.
+- **Second look caught:** the first tap on the stepper or a flag made "One dumbbell or
+  two?" appear above them, moving them 56dp from under the thumb: the question is below
+  them now. A weight picked after "No weight" lost its count. A weighted row saved with no
+  weight forgot what the sheet had shown it.
+
+## Saturday 28 November 2026
+
+### Any weight can be typed, and the sheet still names a dumbbell
+- **Why:** madCode: "If I use a kettlebell, there's no way to input that weight." And on
+  the rules: "I don't like the idea of kettlebell rules being different... let you type the
+  weight in but always give you the recommendation in dumbbell weights".
+- **Shipped:** "Other weight" under the rack on the Log screen takes a number in pounds, up
+  to 150. The coach reads it like any weight and always gives back a dumbbell's: the one at
+  or under what was held, then the usual steps. An imported row with a whole-number weight
+  off the rack is history now, where it was left out. A dumbbell row usually done with a
+  pair takes two that weigh no more than the one kettlebell.
+- **Review caught:** the field logged as it was typed, so "12.5" became 125 and
+  backspacing over 26 logged 2: it is set with a button now, whole pounds only. Above 50
+  every step and conversion fell to 50 (a miss at 150 said 50): steps there are five
+  pounds. "As listed" logged the dumbbell named, not the bell held, so the bell had to be
+  retyped each class and counted as "heavier than suggested". An imported "dumbbell" at
+  100 became history. Weights under the lightest dumbbell had no steps at all: refused.
+
+### A variation word no longer means "go light"
+- **Why:** madCode at the studio door: a goblet split squat with a foot on the bench said
+  "new: go light" beside a logged split squat with the rear foot on a bosu. On the invented
+  history, 74 of the 188 weighted rows without a number were a lift already logged, behind
+  a word nobody had written a rule for. The default was "no rule, another lift"; madCode had
+  asked for the opposite on the 24th, and I had fixed cases, not the default.
+- **Shipped:** a word with no rule takes 0.8 of the nearest logged version, as an estimate.
+  Posture and stance words on a lift the legs don't move are the same weight. One leg from
+  two is 0.6 whatever else differs, and two from one takes the one-leg weight. One hand and
+  two lend each other: the same dumbbell where an arm is the limit, a pair no heavier in
+  total where the legs are, half at most where both arms may have held the one. The back
+  foot on a bench or a bosu is one thing. A kettlebell is read in pounds. Only a TRX, a band
+  alone and bodyweight carry nothing across.
+- **Review caught**, by running 1,709 corpus lines against 43 one-session logs: one dumbbell
+  held in both hands lent its full weight to one arm; "overhead" took 0.8 on a squat or a
+  carry, where the shoulders are the limit; an easier version (a hand on the bench, half
+  the range) lent its weight whole; one-leg stances took 0.8, not 0.6, from anything but the
+  plain lift; a twinge could be got round through reps that don't convert or a farther
+  version; a nearer version that couldn't lend let a heavier, farther one speak; a
+  kettlebell row inherited a pair; the result depended on log order. All fixed, each with
+  a test.
+- **Second look caught:** the older one-leg rule ran first and went round all of the above
+  (a one-leg version that twinged still got a number from the two-legged lift); 0.6 was
+  taken twice on a lunge; "overhead" blocked the safe way down as well; an easier word took
+  0.8 going the wrong way; the ceiling compared dumbbells across different holds. One leg
+  now goes through the same rules as every other tweak.
+- **Measured:** 228 of 361 weighted rows numbered on the invented history, from 173. Of the
+  55 new numbers 42 are lighter than what was then lifted, 9 the same, 4 heavier. Six
+  existing estimates changed (four lower, one higher and right, one from 50 to the 15 that
+  was lifted), because a nearer version can now lend. Still without a number
+  where the lift was logged before: 28, of which 10 are TRX rows, 7 are reps that don't
+  convert (a timed set, a single), and the rest ladders and ranges.
+
+### A logged class keeps its sheet
+- **Why:** madCode: "Today's sheet disappears almost as soon as I fill it." Once logged and
+  50 minutes past its start, the sheet moved on to the next class, and since #312 to History
+  when none was booked.
+- **Shipped:** the sheet stays until three hours after the class began, logged or not. Each
+  row says what was logged for it ("Logged: 2×45 · 7 reps · twinge"). Then it moves on, as
+  before, and the class stays in History.
+
+## Friday 27 November 2026
+
+### Rows with no weight can be ticked
+- **Why:** madCode: "I would like timed and bodyweight items on the board and tickable.
+  Bodyweight items maybe can be treated like weighted items with 0lb? So if I choose to use a
+  weight I can log it?" And: "Why not keep "as listed" and "change" as the buttons?"
+- **Shipped:** every row Spotter read has "✓ as listed" and "Changed". A push-up ticked is
+  done with nothing held (a weight of 0 in the log); "Changed" opens the rack if a weight was
+  added. History shows these rows in their class. The sheet never suggests a weight for
+  such a row ("Agreed on not suggesting a weight for bodyweight moves"); it says what was
+  held last in the row's why. A bodyweight exercise the board missed can be added now.
+- **Review caught:** a weighted push-up went into the graded session file as a row with no
+  number, a blank the coach was never going to fill: left out now. History reordered a
+  class when a row was corrected. "Felt hard" was lost on a range row when another count
+  was tapped.
+- **Kept, on purpose:** a weight added to a plain crunch counts as a session of "dumbbell
+  crunch", its other wording. The review read that as a leak; on the invented history it is
+  what gives a "dumbbell double crunch" row its number, the one that was lifted.
+- **Also:** the rack is seven keys across at 411dp again (it had slipped to six and an
+  orphan), and rows are even on narrower phones.
+
+## Thursday 26 November 2026
+
+### An imported class shows all its rows
+- **Why:** madCode: "And the import ignores body weight moves? Is that what we want now that
+  we can see past classes?" It was right for the coach, wrong for looking back.
+- **Shipped:** a past class from the imported history shows every row the file has, in
+  order: bodyweight and timed rows, skipped ones, a weight off the rack. They are of the
+  class but of no lift's history, so nothing the coach reads changes.
+- **Not done:** a class logged on the phone still shows only its weighted rows; the Log
+  screen records nothing for the others.
+
+### A day with no class opens on History
+- **Why:** madCode: "If there are no classes booked today or tomorrow, shouldn't it open to
+  the history tab?" Today had one sentence to say.
+- **Shipped:** with no class today or tomorrow, nothing left to log and no build waiting,
+  the app opens on History. A tab chosen by hand stands. A class without a board yet is
+  not a day off: that stays on Today.
+- **Review caught:** a class already logged still counted as one to log, so the rule waited
+  for the third day off; a build found a moment later, a rotation, or yesterday's reading
+  on coming back could move the screen. The tab is now decided once per opening, from a
+  fresh reading.
+
+### A dark theme
+- **Why:** the last piece of the design pass: the app was light only.
+- **Shipped:** the app follows the phone's light or dark setting. Colours live in one palette
+  (`Theme.kt`); the window is the page's colour before the first frame; the system bars'
+  icons follow.
+- **Tested:** every tab and the Log screen drawn in dark, with hardly any near-white allowed.
+
+### The Log screen is tidier
+- **Why:** the third piece of the design pass: three button styles, a rack three rows tall,
+  and Clear as loud as the choices.
+- **Shipped:** the rack is narrow keys in two rows, still one tap a weight. "Felt easy" and
+  the rest are the same pill as the choices, tinted with a tick when on. Clear and Remove
+  are plain words.
+- **Review caught:** seven keys across were 41dp wide on a 360dp phone, where a thumb on 40
+  could log 35. The rack now takes as many across as stay 48dp wide, and a test measures
+  every key on a narrow phone.
+
+### Past classes can be looked back at
+- **Why:** madCode: "I'm noticing I can't review my old class history". The second piece of
+  the design pass.
+- **Shipped:** under History, the classes with a logged weight, newest first, the phone's log
+  and the imported history together. A class opens its rows; a row opens that lift over
+  time. An opened sheet row has "Past sessions", so a number can be checked against what it
+  was worked from. Read only.
+- **Review caught:** a sheet row whose number came from another wording had no way to its
+  sessions; a lift whose history was removed left the tab empty; "Past sessions" landed
+  inside a class left open earlier; the list lost its place on every tab switch; a lift was
+  headed by its newest wording, not the one opened.
+- **Not done:** correcting a past row; reaching a lift from the Progress card. With the
+  calendar refused nothing is loaded, so History is empty then too.
+
+### Three tabs, and a sheet that leads with the number
+- **Why:** a design pass, at madCode's ask. Everything sat on one scrolling screen; on the
+  sheet the number was the size of the exercise's name, with the reader's filing key under it.
+- **Shipped:** tabs along the bottom: Today (the sheet and the log), History (the Progress
+  card; past classes come next) and Settings (words to sort, the imported history, the backup
+  folder, the version). On the sheet the number leads each row, large, with a few words under
+  it on where it comes from; a row says its own warning; the plain name is in the row's
+  "why"; "Log this class" is under the rows. The app's name no longer heads the screen.
+- **The review caught:** the log opened as far down as the button had been; TalkBack heard
+  the number apart from its exercise; an offer under the number pushed the exercises out of
+  line and, at large text on a narrow phone, squeezed them to a few letters; after a night in
+  recents the app could open on Settings; a "not sure" row no longer said where to fix it.
+  Its second look: the return to Today only worked when Android rebuilt the screen, not on
+  an ordinary return to the app; an offer was heard twice; a "no number" row repeated itself.
+
+## Wednesday 25 November 2026
+
+### The counts file comes off the phone
+- **Why:** madCode's per-lift answers became the app's own defaults, so "Add your dumbbell
+  counts" asked for a file that would only repeat them. madCode: remove it.
+- **Shipped:** the button, its storage and its messages are gone from the phone. The replay
+  tool still takes the file (`-Pcounts`), for grading in private. A ruling the defaults can't
+  express goes into the movement list for everyone, as the sumo squat did.
+
+### A word Spotter doesn't know is sorted by tapping it
+- **Why:** the card listed unknown words but could do nothing with them; each one costs a row
+  its number. madCode tried a mock-up and said the flow was right.
+- **Shipped:** tap a word, then "Ignore this word" or "It's another name for…" with a search
+  over the exercise list. The card says what the answer will do before the yes, and lists the
+  answers with an Undo each. An answer is laid over the lists, so every board, and an
+  imported history, is read again by it.
+- **The review caught:** an answer for "press", "rotation" or "reach" was read before the
+  neighbours that settle those words, so ignoring "press" turned "squat to press" into a
+  plain squat on every board; such words, and counts, now take no answer. The say-back gave
+  the wrong reason, and offered a yes, when an answer would change nothing. Two quick answers
+  could be saved out of order, and a rotation before a save landed lost the newer one.
+- **Due by hand:** DEVICE.md, "Sorting a word".
+### The usual counts are seeded from madCode's answers, and the Log screen starts from them
+- **Why:** madCode: the boards are the same for everyone, so one member's experience of a
+  lift is a fair default for all, to be overridden while logging.
+- **Shipped:** madCode's own answers, lift by lift, are the list's usual numbers (their call
+  to publish them: counts only). New: chest press, bicep curl and skier swing two; pullover
+  one; a sumo squat one, while a plain squat still goes either way. On the Log screen a row
+  whose count nobody has said starts at the usual number, and "One dumbbell or two?" stays
+  on show so it changes in one tap.
+
+## Tuesday 24 November 2026
+
+### Walking, curtsy and cross-back lunges join the linked lunges
+- **Why:** madCode: yes, link them.
+- **Shipped:** a walking lunge takes a straight lunge's weight; a curtsy or cross-back lunge
+  (one move, two names) starts at 0.8 of it, like the lateral lunge. A lateral lunge and a
+  crossed one say nothing of each other.
+
+### A lift nobody counted takes its usual number
+- **Why:** someone importing a history with no counts file of their own had every unsaid
+  count left unknown, which blocks the one-arm and alternating links. madCode: the app
+  should start from a guess.
+- **Shipped:** ten movements carry the number they are usually done with (two for a deadlift,
+  Romanian deadlift, chest fly, lateral raise, upright row, high row, tricep kickback; one
+  for a tricep extension, good morning, halo). It is the last word, after the line, the row
+  and the owner's counts file, and the home screen says how many rows rest on it.
+- **The review caught:** the guess was applied to every wording of the lift, so a sumo
+  deadlift read as two dumbbells and doubled its goblet version. Now only the plain lift, and
+  never where the owner's file has a rule for it.
+### Three moves named from coaches' videos
+- **Why:** "TRX bridge row" and "side plank pendulum with kickstand" read as "not sure".
+  madCode: look them up as Orangetheory coaches show them.
+- **Shipped:** "TRX bridge row" (a row on the straps with the hips held up: one move; a bare "bridge row" stays unread) and "side
+  plank pendulum" (a side plank with the top leg swinging; "with kickstand" is the easier
+  support). Both are done with nothing held, so the sheet says "no weight".
+- **Also:** "cross carry to halo" reads as the coaches' "cross catch halo" (one weight brought
+  up with one hand, caught at the chest with the other, circled round the head). No coach
+  source uses the board's name; madCode recognised the move from its description. It is its
+  own exercise and borrows nothing from a plain halo.
+### A step earned long ago is held once first
+- **Why:** two clean sessions at a weight, then months without the lift, and the sheet still
+  said to go up. madCode: hold.
+- **Shipped:** when the lift was last done more than eight weeks before the class, a step up
+  isn't taken or offered as a test; the sheet holds the weight last done and says how long
+  it has been. A typed-in row and the replay follow the same rule.
+- **The review caught:** the gap was measured from the session the number rests on, so
+  someone doing the lift weekly at other reps was held; the reason promised "then up" where
+  a twinge, a big jump or other reps decide otherwise; a typed-in row didn't get the date.
+
+### Lifts filed under different names lend each other a first number
+- **Why:** a reverse lunge after months of forward lunges said "new: go light". madCode had
+  agreed the set: forward and reverse the same, lateral at 0.8, a split squat at 0.6.
+- **Shipped:** an estimate across those movements, by the same rules as a tweak's: what was
+  held, never a step up, nothing from a twinge, and the lift's own other wording first.
+- **On the yardstick:** 170 of 361 rows with a number (167 before).
+
+### The dumbbell counts file is picked on the phone
+- **Why:** the import read the counts file only in the replay tool; the phone's history still
+  had rows with no count, which blocks the one-arm, alternating and goblet links.
+- **Shipped:** "Add your dumbbell counts" on the home screen, beside the history. The file is
+  kept with the history, the history is read with it, and the card says how many lifts it
+  rules on and how many rows took their count from it.
+- **Due by hand:** DEVICE.md, importing a history, step 8.
+### Board lines the reader couldn't name
+
+A row whose line reads as "not sure" never reaches the coach, on the sheet or from an imported
+history. A batch of such lines from the boards now reads:
+
+- "step-down squat" and "step-down reverse lunge" are movements of their own (a step off the
+  bench into the squat or lunge), not two movements side by side.
+- "low bench high plank" and "bench high plank" are positions, not a bench and a plank in
+  conflict. "plank up-down" ("up and down", "up & down") and "frogger" are listed.
+- "dumbbell goblet …" is a goblet hold: goblet says how the dumbbell is held.
+- "clean to press" is the clean and press. "rear foot on bosu" is a stability.
+- A small count right after "to" in a combo ("to 2 x calf raise") is passed over: it says how
+  often, not what. Anywhere else a count still leaves the line unread.
+- **Still a gap:** "dumbbell sumo squat to frogger" reads but gets no number from the squat,
+  because the combo's dumbbell is put on the frogger too. Taking it off changed the key of
+  combos already logged on the phone, so that needs its own change.
+- **The review caught:** the first version dropped any count in the words, so "3 x 8 x squat"
+  read as three reps and got a heavier number, and "squat and 8 x deadlift" read as one combo.
+  Its second look caught the frogger fix orphaning logged combos, which was taken back out.
+
+Left unread, because the boards don't make them plain: "cross carry", "pendulum with
+kickstand", "TRX bridge row". On the whole corpus 46 strings that were "not sure" now read and
+no reading that existed changed.
+
+### A band doesn't decide whether a row takes a weight
+- **Why:** "mid band upright row" showed "no weight", read as a band with nothing held. madCode
+  sent a picture of a banded row: the band is round the wrists, pulled apart, across the lift.
+- **Shipped:** a banded row takes a weight exactly when the same row without the band would,
+  and the two lend each other their number as an estimate. A lateral walk in a band stays
+  weightless (madCode doesn't recall holding anything for one).
+- **On the yardstick:** 165 of 361 rows with a number (158 before).
+
+### The owner's dumbbell counts file
+- **Why:** the private grading found the rows still blank or low mostly carried "(count?)": the
+  history says how many dumbbells only for some movements, and "alternating", one arm and the
+  goblet link all need it. madCode ruled on their own lifts with the gym-coach session, in a
+  private file beside the history.
+- **Shipped:** the import and the replay tool read that file (`-Pcounts=…`), filling a count
+  only where neither the line nor the row says one. Tested on invented values; the format is
+  in COUNTS-FORMAT.md.
+- **Next:** picking the file on the phone, beside the history.
+
+### The Progress card names exercises in words
+- **Why:** madCode's phone showed "chest fly [position=floor]" and "lateral shift
+  [implement=one dumbbell, both hands]": the key an exercise is filed under, not its name.
+- **Shipped:** "floor chest fly", "goblet lateral shift", "single arm split stance high row".
+  The reasons under "Why this number" use the same names.
+- **The review printed the name of every exercise in the corpus** and found the first try
+  wanting: "hold squat", "stick bicep curl", "high plank plank", and a combo saying "single
+  arm" before each of its parts. Rewritten in the order a person says it.
+
+### Harder tweaks start lighter, and one dumbbell against two
+- **Why:** madCode approved the rest of the tweaks after a research round on which of them
+  "the same weight" would be clearly wrong for.
+- **Shipped:** a first go on a bosu, with a slow lower, a pause or a pulse, or in a staggered
+  stance starts at 0.8 to 0.9 of the plain lift, rounded down. A grip, a decline, kneeling or
+  a kettlebell start at the same weight. One dumbbell in both hands starts at 1.5 of one of
+  the pair on a squat, lunge or tricep extension, and at 2 on a deadlift.
+- **On the yardstick:** 158 of 361 rows now have a number (140 before).
+- **The review ran every corpus pair again** and found twice-the-pair applied to every hinge
+  (a good morning, a swing), a goblet version in the log blocking a nearer plain one, a y-bell's
+  26 lb landing on a dumbbell row, a hammer curl's weight on the plain curl, and kneeling
+  carried onto a push press. All fixed; kettlebells and y-bells take no estimate for now.
+- **Research:** TRAINING.md, 11 and 12. About half the factors have a study behind them; the
+  rest are reasoned, and lean light.
+- **Not built:** "reverse grip" on these boards means palms up, the ordinary curl, so the
+  factor found for a palms-down curl has nothing to apply to.
+
+### A tweaked lift takes an estimate
+- **Why:** madCode, going through the blank rows one question at a time: "I'm very rarely going
+  to want to say 'new: go light' if it's literally the same exercise with minor tweaks."
+- **Shipped:** a lift never logged in these words takes the weight its nearest logged version
+  last held, shown as "est.": one arm, "explosive", a band, sumo, incline. One leg's 0.6 shows
+  "est." too. "Overhead tricep extension" shares a history with the bare one outright.
+- **On the yardstick:** 140 of 361 rows now have a number (128 before).
+- **The review ran every corpus pair through it** and found a weight held in both hands could
+  land in one arm, one arm's weight doubled onto a lunge, the later of two near versions winning
+  over the lighter, and a conversion lending more than was ever lifted. All fixed, at the cost
+  of six rows.
+- **Research:** sumo against a regular stance is in TRAINING.md, 10: the same weight, and no
+  reason to try heavier.
+
 ## Monday 23 November 2026
+
+### A heavier weight vouches for a lighter one for eight weeks
+- **Why:** after 30 clean, a clean 25 went straight back to 30 however long ago the 30 was.
+  madCode: add a limit, six to eight weeks.
+- **Shipped:** eight weeks. After that the 25 goes up on two clean sessions of its own.
+- **What the research says** (TRAINING.md, 9, new): strength holds three to four weeks with no
+  training at all and then falls; nothing measures a lift left out while training goes on, so
+  eight weeks is cautious. It counts in weeks, never sessions, so the limit is in weeks.
+
+### A step earned at other reps is offered as a try
+- **Why:** madCode: this is the point of the app over a notebook. Two clean sessions at 8 reps
+  earn a step up, but a board asking 6 or 12 next got only the converted weight, and the step
+  was dropped.
+- **Shipped:** the sheet keeps the converted number and adds "try 30 if set 1 felt easy", the
+  dumbbell above it. Not after a twinge, and not when no step was earned.
+
+### Wordings that leave the weight alone share a history
+- **Why:** madCode asked whether Spotter's silence could have been found here. It could: an
+  invented lifter working through the public board corpus, same weight every time, got a
+  number on 110 of 361 weighted rows. Most blanks were a movement lifted before in other words.
+- **Shipped:** "alternating", "dumbbell", "floor" or "bench" on a lying lift, and "seated" or
+  "standing" on an upper-body lift no longer make a new exercise for the coach: such wordings
+  share the number, the two clean sessions and a twinge. It is on in the app.
+- **The review ran every corpus line through it** and found grip words don't belong: boards
+  set "close grip chest press" beside "chest press", and the lighter one would have pulled the
+  other's number down. They are left out, for madCode to rule on again. It also found a
+  triceps extension on a bench merged with the overhead one, a combo's "no number" bypassed
+  through its other wording, and the Progress card listing one step twice. All fixed.
+- **On the yardstick:** 128 of 361 now. What is left blank is mostly words that do change the
+  weight (one arm, a tempo, one leg, sumo, a band): each needs a factor from madCode.
+- **Replaces** the per-movement switch and its one link, which the grading on real history
+  showed never fired. The replay tool's flag is now `-PnoShared`, to compare both ways.
+
+### A range asks which count was done
+- **Why:** "✓ as listed" on "8 - 10 x" saved 8 reps without saying so, and the coach only goes
+  up from the top of a range.
+- **Shipped:** a line with a range has no tick. It shows a button for each count (8, 9, 10),
+  in the board's own numbers, and the one tapped is saved at the sheet's weight. A line with one
+  count keeps its tick. madCode chose this from four mocked options.
+- **Also:** madCode's answers to nine of the ten open questions are in BACKLOG.
 
 ### The run closes
 - **Why:** you said to end cycles when they ran out of things to do. After cycle 32 every item

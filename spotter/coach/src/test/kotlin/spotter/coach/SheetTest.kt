@@ -81,12 +81,34 @@ class SheetTest {
         assertTrue(pushUp.warnings.isEmpty())
     }
 
-    // Trap 6: bodyweight and banded-with-nothing-held rows want no weight; a bare line does.
+    // A combo that hurt at the lightest dumbbell has no number, and its other wording doesn't
+    // get one from its parts instead. The last weight held is the shared history's too.
     @Test
-    fun bodyweightAndBandedRowsWantNoWeight() {
-        val none = listOf("8 x bodyweight squat", "8 x banded squat", "8 x push-up", "8 x TRX low row", "30 sec of squat hold", "8 x squat pulses", "8 x v-up")
+    fun aCombosNoNumberStandsInItsOtherWording() {
+        val log = listOf(
+            logged("8 x lateral lunge", 20, listOf(8, 8)),
+            logged("8 x upright row", 15, listOf(8, 8)),
+            Logged(LocalDate.of(2026, 3, 2), exercise("8 x alt lateral lunge to upright row"), Load(3, 2), 8..8, listOf(4), hurt = true, stopped = true),
+        )
+        for (line in listOf("8 x alt lateral lunge to upright row", "8 x lateral lunge to upright row")) {
+            val row = Sheet.make(listOf(line), log, identity).rows.single()
+            assertTrue(line, row.suggestion is Suggestion.NoNumber && !(row.suggestion as Suggestion.NoNumber).new)
+        }
+        // Nor when it was held another way, which the coach doesn't count: still not the parts'.
+        val oneDumbbell = log.dropLast(1) + Logged(LocalDate.of(2026, 3, 2), exercise("8 x alt lateral lunge to upright row"), Load(10, 1), 8..8, listOf(8, 8))
+        assertEquals(Suggestion.NoNumber.NEW, Sheet.make(listOf("8 x lateral lunge to upright row"), oneDumbbell, identity).rows.single().suggestion)
+        val floor = Sheet.make(listOf("8 x floor chest press"), listOf(logged("8 x chest press", 25, listOf(8, 8))), identity).rows.single()
+        assertEquals(Load(25, 2), floor.lastHeld)
+    }
+
+    // Trap 6: bodyweight rows want no weight; a bare line does, banded or not, since a band
+    // pulls across the lift and says nothing of what is held. A walk in a band is the band's.
+    @Test
+    fun bodyweightRowsWantNoWeightAndABandDoesNotDecide() {
+        val none = listOf("8 x bodyweight squat", "8 x low band lateral walk", "8 x mid band TRX low row", "8 x low band high plank alt toe tap",
+            "6 x low band squat to lateral leg lift", "8 x push-up", "8 x TRX low row", "30 sec of squat hold", "8 x squat pulses", "8 x v-up")
         Sheet.make(none, emptyList(), identity).rows.forEach { assertNull(it.shown, it.suggestion) }
-        val some = listOf("5 x squat", "8 x dumbbell burpee", "8 each x low band single leg hold with single arm shoulder press", "30 sec of goblet squat hold")
+        val some = listOf("5 x squat", "8 x banded squat", "8 x mid band upright row", "8 x dumbbell burpee", "8 each x low band single leg hold with single arm shoulder press", "30 sec of goblet squat hold")
         Sheet.make(some, emptyList(), identity).rows.forEach { assertEquals(it.shown, Suggestion.NoNumber.NEW, it.suggestion) }
     }
 
@@ -140,11 +162,13 @@ class SheetTest {
         assertEquals(Change.SAME, (row.suggestion as Suggestion.Weight).change)
     }
 
-    // One leg is a factor for what the legs move; a curl on one leg borrows nothing.
+    // One leg is 0.6 of what the legs move; a curl on one leg is only a balance, and starts at
+    // the lighter guess for a harder way of doing a lift: 0.8 of 15, down to the rack.
     @Test
-    fun aBalanceCurlBorrowsNothing() {
+    fun aBalanceCurlStartsALittleLighter() {
         val log = listOf(logged("8 x bicep curl", 15, listOf(8, 8, 8)))
-        assertEquals(Suggestion.NoNumber.NEW, Sheet.make(listOf("8 each x balance bicep curl"), log, identity).rows.single().suggestion)
+        val curl = Sheet.make(listOf("8 each x balance bicep curl"), log, identity).rows.single().suggestion as Suggestion.Weight
+        assertEquals(listOf(Load(12, 2), Change.EST), listOf(curl.load, curl.change))
     }
 
     // Logging finds its row by id: a row keeps it when the board gains or loses rows around it,

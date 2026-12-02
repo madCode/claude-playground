@@ -89,26 +89,144 @@ class LoggingTest {
         assertTrue(Journal.history(written, vocabulary).isEmpty())
     }
 
-    // A row with nothing to log (bodyweight, not read) writes nothing, whatever the draft says.
+    // A row Spotter didn't read writes nothing, whatever the draft says.
     @Test
-    fun onlyWeightedRowsSpotterReadAreLogged() {
+    fun onlyRowsSpotterReadAreLogged() {
         val sheet = sheet(monday)
         val pushUp = row(sheet, "8 x push-up")
         val unknown = row(sheet, "8 x zorbing")
-        assertEquals(listOf(false, false), listOf(pushUp, unknown).map(LogDraft::loggable))
-        val draft = LogDraft().with(pushUp.id, RowLog(10, 2, 8)).with(unknown.id, RowLog(10, 2, 8))
-        assertTrue(save(monday, draft).isEmpty())
+        assertEquals(listOf(true, false), listOf(pushUp, unknown).map(LogDraft::loggable))
+        assertEquals(listOf(true, false), listOf(pushUp, unknown).map(LogDraft::bare))
+        assertTrue(save(monday, LogDraft().with(unknown.id, RowLog(10, 2, 8))).isEmpty())
     }
 
-    // A range is logged at its low end; a ladder keeps its rounds, a side each; a timed row no reps.
+    // A push-up ticked as listed is done with nothing held: kept in the log and the backup's
+    // full copy, but no part of what the coach reads or the scorecard grades. Saved again,
+    // nothing more is written; cleared, it is removed.
+    @Test
+    fun aRowWithNoWeightIsTickedAsDone() {
+        val pushUp = row(sheet(monday), "8 x push-up")
+        val ticked = LogDraft.asListed(pushUp)!!
+        assertEquals(RowLog(RowLog.NOTHING, null, 8), ticked)
+        val entry = save(monday, LogDraft().with(pushUp.id, ticked.copy(hard = true))).single()
+        assertEquals(listOf(0, null, listOf(8), true), listOf(entry.lb, entry.count, entry.reps, entry.hard))
+        assertTrue(Journal.history(written, vocabulary).isEmpty())
+        assertEquals("push-up", Journal.bare(written, vocabulary).single().second.let(Estimated::name))
+        val files = Export.files(written)
+        assertEquals(setOf(Export.LOG_FILE), files.keys)
+        assertTrue(files.getValue(Export.LOG_FILE).contains("\"lb\":0"))
+        val log = Logging.logged(sheet(monday), written, monday, "2G")
+        val draft = LogDraft.from(sheet(monday), log.byRow)
+        assertEquals(ticked.copy(hard = true), draft.rows[pushUp.id])
+        assertTrue(Logging.events(draft, sheet(monday), log, monday, "2G", 5L).isEmpty())
+        assertEquals(JournalEntry.Kind.REMOVED, Logging.events(draft.with(pushUp.id, null), sheet(monday), log, monday, "2G", 5L).single().kind)
+    }
+
+    // A weighted row done with no weight keeps what the sheet showed it, so a weight given to
+    // it later is still set against that number.
+    @Test
+    fun aWeightedRowDoneWithNoWeightKeepsWhatTheSheetShowed() {
+        val first = row(sheet(monday), "8 x chest press")
+        save(monday, LogDraft().with(first.id, RowLog(25, 2, 8)))
+        val day = monday.plusDays(2)
+        val press = row(sheet(day), "8 x chest press")
+        val shown = (press.suggestion as Suggestion.Weight).load
+        val bare = save(day, LogDraft().with(press.id, RowLog(RowLog.NOTHING, null, 8))).single()
+        assertEquals(listOf(0, shown.lb, shown.count), listOf(bare.lb, bare.shownLb, bare.shownCount))
+        val log = Logging.logged(sheet(day), written, day, "2G")
+        val corrected = Logging.events(LogDraft.from(sheet(day), log.byRow).with(press.id, RowLog(30, 2, 8)), sheet(day), log, day, "2G", 9L).single()
+        assertEquals(listOf(JournalEntry.Kind.CORRECTED, 30, shown.lb), listOf(corrected.kind, corrected.lb, corrected.shownLb))
+    }
+
+    // A weight added to a push-up is logged like any other, and the next sheet still gives
+    // the push-up no number (madCode, 2026-11-27): what was held is said in the row's why.
+    // It lends nothing to a weighted lift either.
+    @Test
+    fun aWeightAddedToABodyweightRowIsNeverSuggested() {
+        val pushUp = row(sheet(monday), "8 x push-up")
+        assertEquals(listOf("Done without a weight."), pushUp.why)
+        val entry = save(monday, LogDraft().with(pushUp.id, LogDraft.picked(pushUp, 10).copy(count = 1))).single()
+        assertEquals(listOf(10, 1), listOf(entry.lb, entry.count))
+        val next = sheet(monday.plusDays(2))
+        val again = row(next, "8 x push-up")
+        assertEquals(null, again.suggestion)
+        assertEquals("no weight", next.glance(again))
+        assertEquals(listOf("Done without a weight.", "Last time you held 1×10."), again.why)
+        assertEquals(RowLog(RowLog.NOTHING, null, 8), LogDraft.asListed(again))
+        assertEquals(Suggestion.NoNumber.NEW, row(next, "8 x chest press").suggestion)
+        // Nor is it graded: the sheet was never going to offer that row a number.
+        assertEquals(setOf(Export.LOG_FILE), Export.files(written).keys)
+        // A row that was shown a number when logged stays graded, whatever the lists say now.
+        assertEquals(2, Export.files(listOf(written.single().copy(shownLb = 10, shownCount = 1))).size)
+    }
+
+    // The version of a bodyweight move that names a dumbbell is the same move with the weight
+    // said, so a weight added to the bare one is a session of it: "dumbbell crunch" has a
+    // number once a crunch was done holding one (madCode: translate between the very similar).
+    @Test
+    fun aWeightAddedToABodyweightRowCountsForItsWeightedTwin() {
+        fun known(line: String) = identity.read(BoardLine.read(line).words) as Reading.Known
+        val weighted = known("12 x dumbbell crunch")
+        val bare = known("12 x crunch")
+        assertEquals(listOf(true, false), listOf(weighted, bare).map(Sheet::wantsWeight))
+        val added = Logged(monday, bare, Load(10, 2), 12..12, listOf(12))
+        assertEquals(Load(10, 2), (Progression.suggest(weighted, 12..12, listOf(added)) as Suggestion.Weight).load)
+    }
+
+    // A range offers each of its counts in place of the tick, and the count tapped is what the
+    // coach reads: the top of the range twice running goes up, the low end twice holds.
+    @Test
+    fun aRangeIsLoggedAtTheCountThatWasDone() {
+        val first = row(sheet(monday), "8-10 x deadlift")
+        // Nothing to have done on a new row, and one count has its tick.
+        assertNull(LogDraft.counts(first))
+        save(monday, LogDraft().with(first.id, LogDraft.picked(first, 40).copy(count = 2, reps = 10)))
+        assertNull(LogDraft.counts(row(sheet(thursday), "8 x chest press")))
+
+        val next = row(sheet(thursday), "8-10 x deadlift")
+        assertEquals(listOf(8, 9, 10), LogDraft.counts(next))
+        val friday = thursday.plusDays(1)
+        val before = written.toList()
+        save(thursday, LogDraft().with(next.id, LogDraft.asListed(next)!!.copy(reps = 10)))
+        assertEquals("2×45 ▲", sheet(friday).glance(row(sheet(friday), "8-10 x deadlift")))
+        // The same day at the low end instead: within the range, so the weight holds.
+        written.clear(); written += before
+        save(thursday, LogDraft().with(next.id, LogDraft.asListed(next)!!.copy(reps = 8)))
+        assertEquals("2×40 =", sheet(friday).glance(row(sheet(friday), "8-10 x deadlift")))
+    }
+
+    // Counts are offered in the board's own numbers, and a range too wide for a button each
+    // offers its two ends.
+    @Test
+    fun aRangesCountsAreTheBoardsNumbers() {
+        val lines = listOf("* 12 - 16 total x alt reverse lunge", "* 4 - 14 x deadlift", "* 9 - 15 total x alt lateral lunge")
+        fun at(day: LocalDate) = Sheet.make(lines, Journal.history(written.filter { it.date < day }, vocabulary), identity)
+        val start = at(monday)
+        write(Logging.events(
+            LogDraft().with(start.rows[0].id, LogDraft.picked(start.rows[0], 20).copy(count = 2))
+                .with(start.rows[1].id, LogDraft.picked(start.rows[1], 40).copy(count = 2))
+                .with(start.rows[2].id, LogDraft.picked(start.rows[2], 20).copy(count = 2)),
+            start, ClassLog(), monday, "2G", at = 1L,
+        ))
+        val (lunge, deadlift, odd) = at(thursday).rows
+        // An odd total halves to counts the board doesn't say: it keeps the tick.
+        assertNull(LogDraft.counts(odd))
+        assertTrue(LogDraft.asListed(odd) != null)
+        assertEquals(listOf("12", "14", "16"), LogDraft.counts(lunge)!!.map { LogDraft.countLabel(lunge, it) })
+        assertEquals(listOf(4, 14), LogDraft.counts(deadlift))
+    }
+
+    // A weight picked on a range starts at its low end; a ladder keeps its rounds, a side each; a timed row no reps.
     @Test
     fun eachKindOfRowIsLoggedInItsOwnTerms() {
         val sheet = sheet(monday)
         val deadlift = row(sheet, "8-10 x deadlift")
         val squat = row(sheet, "10 / 8 / 6 x squat")
         val hold = row(sheet, "30 sec of goblet squat hold")
-        // A bare line on a new row: the count isn't known until the person says.
-        assertEquals(RowLog(40, null, 8), LogDraft.picked(deadlift, 40))
+        // A bare line on a new row: the deadlift starts at its usual two, and a squat, which
+        // goes either way, at nothing until the person says.
+        assertEquals(RowLog(40, 2, 8), LogDraft.picked(deadlift, 40))
+        assertEquals(null, LogDraft.picked(squat, 30).count)
         // A goblet hold is one dumbbell in both hands: the row's own count.
         assertEquals(RowLog(35, 1, null), LogDraft.picked(hold, 35))
         val events = save(
@@ -317,7 +435,8 @@ class LoggingTest {
     fun aLoggedRowThatNoLongerReadsCanStillBeCleared() {
         val press = row(sheet(monday), "8 x chest press")
         save(monday, LogDraft().with(press.id, RowLog(25, 2, 8)))
-        val unread = sheet(monday).let { s -> s.copy(rows = s.rows.map { if (it.id == press.id) it.copy(suggestion = null) else it }) }
+        val unsure = row(sheet(monday), "8 x zorbing").reading
+        val unread = sheet(monday).let { s -> s.copy(rows = s.rows.map { if (it.id == press.id) it.copy(reading = unsure, suggestion = null) else it }) }
         val log = Logging.logged(unread, written, monday, "2G")
         val draft = LogDraft.from(unread, log.byRow)
         assertEquals(RowLog(25, 2, 8), draft.rows[press.id])
@@ -362,15 +481,26 @@ class LoggingTest {
     // A count nobody has said stays unknown, for the screen to ask; it is never guessed.
     @Test
     fun anUnknownCountStaysUnknown() {
-        val imported = Logged(monday, identity.read(BoardLine.read("8 x deadlift").words) as Reading.Known, Load(40, null), 8..8, listOf(8))
-        val deadlift = Sheet.make(listOf("8 x deadlift"), listOf(imported), identity).rows.single()
-        assertEquals(null, LogDraft.asListed(deadlift)!!.count)
-        assertEquals(RowLog(45, null, 8), LogDraft.picked(deadlift, 45))
+        val imported = Logged(monday, identity.read(BoardLine.read("8 x squat").words) as Reading.Known, Load(40, null), 8..8, listOf(8))
+        val squat = Sheet.make(listOf("8 x squat"), listOf(imported), identity).rows.single()
+        assertEquals(null, LogDraft.asListed(squat)!!.count)
+        assertEquals(RowLog(45, null, 8), LogDraft.picked(squat, 45))
+        assertTrue(LogDraft.asks(squat))
+        // A lift with a usual number starts at it, ticked or picked, and the screen still asks:
+        // it is a guess to change, not something anyone said. One way of doing a lift can
+        // have its own: a sumo squat is one dumbbell.
+        val unsaid = Logged(monday, identity.read(BoardLine.read("8 x deadlift").words) as Reading.Known, Load(40, null), 8..8, listOf(8))
+        val deadlift = Sheet.make(listOf("8 x deadlift"), listOf(unsaid), identity).rows.single()
+        assertEquals(listOf(2, 2), listOf(LogDraft.asListed(deadlift)!!.count, LogDraft.picked(deadlift, 45).count))
+        assertTrue(LogDraft.asks(deadlift))
+        val sumo = Sheet.make(listOf("8 x sumo squat", "8 x single leg deadlift", "8 x pullover"), emptyList(), identity).rows
+        assertEquals(listOf(1, null, 1), sumo.map { LogDraft.picked(it, 30).count })
         // A row with no number takes its count from the last time it was logged.
         val counted = Logged(monday, identity.read(BoardLine.read("8 x deadlift").words) as Reading.Known, Load(40, 2), 8..8, listOf(8))
         val far = Sheet.make(listOf("20 x deadlift"), listOf(counted), identity).rows.single()
         assertTrue(far.suggestion is Suggestion.NoNumber)
         assertEquals(RowLog(30, 2, 20), LogDraft.picked(far, 30))
+        assertEquals(false, LogDraft.asks(far))
     }
 
     // Another day's or class's log never shows on this one's screen.

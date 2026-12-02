@@ -5,7 +5,8 @@ import java.time.LocalDate
 
 /**
  * What one row says was done: the heaviest dumbbell held, how many, and reps a side (null for a
- * timed row, and for a ladder, whose rounds stay as listed). The rest is one tap each.
+ * timed row, and for a ladder, whose rounds stay as listed). The rest is one tap each. A row done
+ * with nothing held (a push-up, a plank) has [lb] 0 ([NOTHING]): done, and no weight to speak of.
  *
  * [rounds] is a ladder's dumbbell for each round, once the person has said them ("+ Each round");
  * [lb] is then the heaviest of them, so the row still has its one number.
@@ -41,7 +42,13 @@ data class RowLog(
         return copy(rounds = now, lb = now.max())
     }
 
+    /** Something was held: a weight to say how many of, and to file under the lift. */
+    val held: Boolean get() = lb > NOTHING
+
     companion object {
+        /** [lb] for a row done with nothing held. */
+        const val NOTHING = 0
+
         /** A logged entry in the screen's terms. */
         fun of(e: JournalEntry) = RowLog(
             e.rounds?.max() ?: e.lb, e.count, e.reps.singleOrNull()?.takeIf { e.ladder == null },
@@ -82,32 +89,75 @@ data class LogDraft(
     }
 
     companion object {
-        /** Whether a row can be logged here: a weighted row Spotter read. */
-        fun loggable(row: SheetRow): Boolean = row.reading is Reading.Known && row.suggestion != null
+        /** Whether a row can be logged here: one Spotter read, with a weight or without. */
+        fun loggable(row: SheetRow): Boolean = row.reading is Reading.Known
+
+        /** A row the sheet gives no weight: bodyweight, or a hold with nothing held. Ticked, it is done with nothing held. */
+        fun bare(row: SheetRow): Boolean = row.reading is Reading.Known && row.suggestion == null
 
         /**
          * "✓ as listed": the sheet's number and the board's reps. Null when the sheet has no number
          * to have done as listed ("new: go light"), so the row has to say what was held.
          *
-         * For a range ("8-10") as listed is its low end: done within the range, which holds the
-         * weight rather than raising it on reps nobody said were reached.
+         * For a range ("8-10") this is its low end, and the screen doesn't offer it as a tick:
+         * it asks which count was done ([counts]), so no reps are logged that nobody saw.
          */
         fun asListed(row: SheetRow): RowLog? {
-            val load = (row.suggestion as? Suggestion.Weight)?.load ?: return null
-            return RowLog(load.lb, load.count, reps(row))
+            if (bare(row)) return RowLog(RowLog.NOTHING, null, reps(row))
+            val suggested = row.suggestion as? Suggestion.Weight ?: return null
+            val load = suggested.load
+            // Done as listed with the kettlebell it was listed from: that weight, not the
+            // dumbbell the sheet named in its place.
+            return RowLog(suggested.held ?: load.lb, load.count ?: usual(row), reps(row))
         }
+
+        /**
+         * The counts a row with a range offers in place of the tick, in reps a side: each one of
+         * "8-10", or only the two ends of a range too wide for a button each. Null when the line
+         * asks one count, or the sheet has no number to have done them at.
+         */
+        fun counts(row: SheetRow): List<Int>? {
+            val scheme = row.line.scheme as? Scheme.Reps ?: return null
+            // An odd total has no whole count a side: its halves would offer numbers the board
+            // doesn't say ("9 - 15 total" as 8 to 14), so it keeps the tick.
+            if (asListed(row) == null || (scheme.count == Count.TOTAL && (scheme.low % 2 != 0 || scheme.high % 2 != 0))) return null
+            val range = row.target?.takeIf { it.first < it.last } ?: return null
+            return if (range.count() <= MAX_COUNTS) range.toList() else listOf(range.first, range.last)
+        }
+
+        /** [reps] a side in the board's own number: "12 - 16 total" is offered as 12, 14, 16. */
+        fun countLabel(row: SheetRow, reps: Int): String =
+            if ((row.line.scheme as? Scheme.Reps)?.count == Count.TOTAL) "${reps * 2}" else "$reps"
+
+        /** "6 - 12" is the widest range common on a board: seven buttons wrap to two lines. */
+        private const val MAX_COUNTS = 7
 
         /**
          * "Changed", once a weight is picked from the rack: that weight at the board's reps.
          * Nothing is logged before the pick, so no made-up set enters history. The count is only
          * what is known: the row's words, the sheet's number, or the last time it was logged;
-         * otherwise unknown until the person says.
+         * otherwise the lift's usual number as a start, or unknown until the person says.
          */
         fun picked(row: SheetRow, lb: Int): RowLog = RowLog(lb, count(row), reps(row))
 
-        private fun count(row: SheetRow): Int? = (row.reading as? Reading.Known)?.let(Sheet::rowCount)
+        private fun count(row: SheetRow): Int? = known(row) ?: usual(row)
+
+        private fun known(row: SheetRow): Int? = (row.reading as? Reading.Known)?.let(Sheet::rowCount)
             ?: (row.suggestion as? Suggestion.Weight)?.load?.count
             ?: row.lastHeld?.count
+
+        // The lift's usual number: a guess to start from, never a fact about this set.
+        private fun usual(row: SheetRow): Int? = (row.reading as? Reading.Known)?.parts?.singleOrNull()?.let(Estimated::usual)
+
+        /**
+         * Whether the count is the person's to say: neither the row's words, the sheet's number
+         * nor the last time it was logged gives one. The screen then asks, with the lift's
+         * usual number already chosen where there is one.
+         */
+        fun asks(row: SheetRow): Boolean = known(row) == null
+
+        /** Whether the count the row starts at is the lift's usual number: shown, to be changed in a tap. */
+        fun guessed(row: SheetRow): Boolean = asks(row) && usual(row) != null
 
         private fun reps(row: SheetRow): Int? = if (row.line.scheme is Scheme.Ladder) null else row.target?.first
 
@@ -232,6 +282,17 @@ object Logging {
 
     private fun entry(row: SheetRow, log: RowLog, date: LocalDate, className: String, at: Long): JournalEntry {
         val ladder = (row.line.scheme as? Scheme.Ladder)?.perSide()
+        if (!log.held) {
+            // Nothing held is no load at all: the entry is written as any other, then says so.
+            return Journal.logged(
+                at, date, className, row.id, row.shown, row.reading as Reading.Known, Load(Rack.dumbbells.first(), null),
+                target = row.target, ladder = ladder, reps = ladder ?: listOfNotNull(log.reps),
+                hurt = log.hurt, stopped = log.stopped, easy = log.easy, hard = log.hard, easier = log.easier,
+                // What the sheet showed is kept all the same: a weight given to the row later
+                // is set against it.
+                shown = (row.suggestion as? Suggestion.Weight)?.load?.takeIf { !Sheet.isAdded(row.id) },
+            ).copy(lb = RowLog.NOTHING)
+        }
         return Journal.logged(
             at, date, className, row.id, row.shown, row.reading as Reading.Known, Load(roundOne(log, ladder), log.count),
             target = row.target, ladder = ladder, reps = ladder ?: listOfNotNull(log.reps),

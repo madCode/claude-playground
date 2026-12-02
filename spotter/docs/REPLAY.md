@@ -14,15 +14,23 @@ From `spotter/`:
     ./gradlew -q :coach:replay -Phistory=/path/to/history.jsonl -Pout=/path/to/sessions
 
 - `history`: the file to replay. It is only read.
-- Add `-PperMovement` (after both paths are given) to grade strength per movement, a rule the app doesn't use yet
-  (DESIGN.md, "Words and identity"). The first line of the report then ends "(strength per
-  movement on)". Replay the same file both ways, into two folders, and compare the grades.
+- Add `-PnoShared` (after both paths are given) to grade the coach without shared weights
+  (DESIGN.md, "Words that share a weight"). The first line of the report then ends "(shared
+  weights off)". Replay the same file both ways, into two folders, and compare the grades.
+- Add `-Pcounts=/path/to/dumbbell_counts.yaml` to give the owner's dumbbell counts
+  ([COUNTS-FORMAT.md](COUNTS-FORMAT.md)): a row that doesn't say how many dumbbells takes its
+  count from them. The report's second line then says how many movements the file rules on
+  and how many rows it filled. Without the flag the run is exactly as it was. The file is only
+  read; a file that can't be read in full stops the run with the reason, which quotes the
+  start of the line at fault (up to 60 characters of the counts file, on your own terminal).
 - `out`: a folder for the session files, made if missing. **It must be outside any git
   checkout**: the tool refuses a folder git would offer to commit, since the sessions are the
   owner's training data. It must also be new or empty, so no session from an earlier run is
   graded with this one's.
 
-It prints three lines of counts and nothing from the file: classes and rows written, how many
+It prints three lines of counts (four with `-Pcounts`) and nothing from the history file.
+The last line also says how many rows were read at the lift's usual number of dumbbells, a
+built-in guess for rows nobody counted (DESIGN.md, "The count"). The lines: classes and rows written, how many
 lifted rows had a number on the sheet, and how many rows were read into history or left out, by
 reason.
 
@@ -48,7 +56,5 @@ reason.
 
 ## Not yet
 
-- Strength per movement (step 5) isn't built, so there is no switch for it. When it is, the
-  switch goes here.
 - A corpus of boards isn't read: the history's own lines are the rows that were lifted, which is
   what the scorecard grades.

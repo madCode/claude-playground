@@ -10,7 +10,10 @@
    "muscles": [
     "legs",
     "glutes"
-   ]
+   ],
+   "usualWith": {
+    "legs=sumo": 1
+   }
   },
   {
    "name": "front squat",
@@ -113,7 +116,8 @@
     "back",
     "glutes",
     "hamstrings"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "romanian deadlift",
@@ -127,7 +131,8 @@
     "hamstrings",
     "glutes",
     "posterior chain"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "good morning",
@@ -138,7 +143,8 @@
    "muscles": [
     "hamstrings",
     "posterior chain"
-   ]
+   ],
+   "usual": 1
   },
   {
    "name": "hip thrust",
@@ -202,7 +208,8 @@
     "glutes",
     "posterior chain",
     "core"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "airplane",
@@ -289,7 +296,9 @@
   {
    "name": "curtsy lunge",
    "aliases": [
-    "curtsy lunges"
+    "curtsy lunges",
+    "curtsey lunge",
+    "curtsey lunges"
    ],
    "pattern": "lunge",
    "muscles": [
@@ -303,7 +312,9 @@
    "aliases": [
     "cross-back lunges",
     "cross back lunge",
-    "cross back lunges"
+    "cross back lunges",
+    "crossback lunge",
+    "crossback lunges"
    ],
    "pattern": "lunge",
    "muscles": [
@@ -330,6 +341,32 @@
    "name": "step-down",
    "aliases": [
     "step-downs"
+   ],
+   "pattern": "lunge",
+   "muscles": [
+    "legs",
+    "glutes",
+    "balance"
+   ],
+   "oneLeg": true
+  },
+  {
+   "name": "step-down squat",
+   "aliases": [
+    "step-down squats"
+   ],
+   "pattern": "lunge",
+   "muscles": [
+    "legs",
+    "glutes",
+    "balance"
+   ],
+   "oneLeg": true
+  },
+  {
+   "name": "step-down reverse lunge",
+   "aliases": [
+    "step-down reverse lunges"
    ],
    "pattern": "lunge",
    "muscles": [
@@ -405,7 +442,8 @@
    "name": "clean and press",
    "aliases": [
     "clean & press",
-    "clean and presses"
+    "clean and presses",
+    "clean to press"
    ],
    "pattern": "vertical_push",
    "muscles": [
@@ -450,7 +488,8 @@
     "chest",
     "triceps",
     "shoulders"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "chest fly",
@@ -461,7 +500,8 @@
    "pattern": "fly",
    "muscles": [
     "chest"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "push-up",
@@ -522,7 +562,8 @@
    "muscles": [
     "back",
     "shoulders"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "renegade row",
@@ -551,6 +592,20 @@
    ]
   },
   {
+   "name": "trx bridge row",
+   "aliases": [
+    "strap bridge row",
+    "trx bridge rows"
+   ],
+   "pattern": "horizontal_pull",
+   "muscles": [
+    "back",
+    "biceps",
+    "glutes"
+   ],
+   "bodyweight": true
+  },
+  {
    "name": "upright row",
    "aliases": [
     "upright rows"
@@ -559,7 +614,8 @@
    "muscles": [
     "shoulders",
     "back"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "high pull",
@@ -635,7 +691,8 @@
     "chest",
     "back",
     "core"
-   ]
+   ],
+   "usual": 1
   },
   {
    "name": "bicep curl",
@@ -649,7 +706,8 @@
    "pattern": "curl",
    "muscles": [
     "biceps"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "clutch curl",
@@ -672,7 +730,8 @@
    "pattern": "triceps",
    "muscles": [
     "triceps"
-   ]
+   ],
+   "usual": 1
   },
   {
    "name": "skull crusher",
@@ -694,7 +753,8 @@
    "pattern": "triceps",
    "muscles": [
     "triceps"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "lateral raise",
@@ -706,7 +766,8 @@
    "pattern": "raise",
    "muscles": [
     "shoulders"
-   ]
+   ],
+   "usual": 2
   },
   {
    "name": "front raise",
@@ -779,6 +840,20 @@
    "name": "halo",
    "aliases": [
     "halos"
+   ],
+   "pattern": "core",
+   "muscles": [
+    "core",
+    "shoulders"
+   ],
+   "usual": 1
+  },
+  {
+   "name": "cross catch halo",
+   "aliases": [
+    "cross catch to halo",
+    "cross carry halo",
+    "cross carry to halo"
    ],
    "pattern": "core",
    "muscles": [
@@ -1212,6 +1287,33 @@
    "bodyweight": true
   },
   {
+   "name": "plank up-down",
+   "aliases": [
+    "plank up-downs",
+    "up-down",
+    "up-downs",
+    "up and down",
+    "up & down"
+   ],
+   "pattern": "core",
+   "muscles": [
+    "core",
+    "shoulders"
+   ],
+   "bodyweight": true
+  },
+  {
+   "name": "frogger",
+   "aliases": [
+    "froggers"
+   ],
+   "pattern": null,
+   "muscles": [
+    "full body"
+   ],
+   "bodyweight": true
+  },
+  {
    "name": "jumping jack",
    "aliases": [
     "jumping jacks"
@@ -1231,7 +1333,8 @@
    "pattern": "core",
    "muscles": [
     "core"
-   ]
+   ],
+   "bodyweight": true
   },
   {
    "name": "tap squat",
@@ -1408,7 +1511,8 @@
    "pattern": null,
    "muscles": [
     "glutes"
-   ]
+   ],
+   "bodyweight": true
   },
   {
    "name": "t-spine rotation",
@@ -1488,6 +1592,20 @@
    "pattern": "core",
    "muscles": [
     "core"
+   ],
+   "bodyweight": true
+  },
+  {
+   "name": "side plank pendulum",
+   "aliases": [
+    "low side plank pendulum",
+    "high side plank pendulum",
+    "side plank pendulums"
+   ],
+   "pattern": "core",
+   "muscles": [
+    "core",
+    "glutes"
    ],
    "bodyweight": true
   },

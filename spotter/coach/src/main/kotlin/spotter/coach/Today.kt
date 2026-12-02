@@ -59,7 +59,11 @@ data class BookedClass(val tag: String?, val date: LocalDate, val start: LocalDa
 data class CalendarEvent(val title: String, val date: LocalDate, val start: LocalDateTime?)
 
 object Booking {
-    /** A 60-minute class, the drive and the logging, with room to spare. */
+    /**
+     * A 60-minute class, the drive and the logging, with room to spare. A class logged sooner
+     * keeps its sheet until then too (madCode, 2026-11-28): filled in, it is what was just
+     * done, and vanishing on Save looked like the save was lost.
+     */
     val KEPT_AFTER_START: java.time.Duration = java.time.Duration.ofHours(3)
 
     // "Orange 60 Min 2G": the format is in the title, as the studio's booking puts it there.
@@ -67,11 +71,8 @@ object Booking {
     private val orange = Regex("""^\W*orange\b""", RegexOption.IGNORE_CASE)
     private val format = Regex("""orange.*?(\dg)\b""", RegexOption.IGNORE_CASE)
 
-    /**
-     * How long after its start a logged class is still the sheet's: saving the first block's rows
-     * mid-class mustn't swap the sheet for tomorrow's before the class is over.
-     */
-    val CLASS_LENGTH: java.time.Duration = java.time.Duration.ofMinutes(50)
+    /** How long before another class that day a logged one gives up the sheet to it. */
+    val NEXT_SOON: java.time.Duration = java.time.Duration.ofMinutes(60)
 
     /** How far back a class can still be logged, or its log changed, from the home screen. */
     const val EARLIER_DAYS = 2L
@@ -84,14 +85,18 @@ object Booking {
     /**
      * The next booked class in [events] from [now]: today's until [KEPT_AFTER_START] after it
      * starts (or all day when it has no time), otherwise tomorrow's. Nobody picks the class by
-     * hand. The class stays long enough to be logged in the car afterwards, and once it is
-     * [logged] (by date and [BookedClass.logName]) the sheet moves on to the next one, so the
-     * evening before a morning class shows that class (madCode, 2026-11-22).
+     * hand. The class stays long enough to be logged in the car afterwards, logged or not, and
+     * then the sheet moves on to the next one, so the evening before a morning class shows
+     * that class (madCode, 2026-11-22). An all-day entry moves on once it is [logged] (by date
+     * and [BookedClass.logName]), and a logged class with another within the hour makes way.
      */
     fun next(events: List<CalendarEvent>, now: LocalDateTime, logged: Set<Pair<LocalDate, String>> = emptySet()): BookedClass? {
         val today = now.toLocalDate()
-        fun done(c: BookedClass) = (c.date to c.logName) in logged && (c.start == null || !c.start.plus(CLASS_LENGTH).isAfter(now))
         val days = classes(events).filter { it.date == today || it.date == today.plusDays(1) }
+        // Logged, a class makes way early for a later one about to begin: its numbers are
+        // wanted at the door, and the first class's log is safe.
+        fun crowded(c: BookedClass) = days.any { it.tag != null && it.start != null && c.start != null && it.start.isAfter(c.start) && !it.start.isAfter(now.plus(NEXT_SOON)) }
+        fun done(c: BookedClass) = (c.date to c.logName) in logged && (c.start == null || !c.start.plus(KEPT_AFTER_START).isAfter(now) || crowded(c))
         // A day whose class is logged is over: an entry beside it that names no format ("Orange
         // 60 - Tornado", the day's theme) doesn't keep the day open, at any hour.
         val over = days.filter(::done).map { it.date }.toSet()
@@ -138,7 +143,7 @@ sealed interface TodaysBoard {
     ) : TodaysBoard
 
     /** Nothing to show, and why: no class booked, or no board posted yet. */
-    data class Nothing(val reason: String) : TodaysBoard
+    data class Nothing(val reason: String, /** No class is coming, rather than a class without a board. */ val noClass: Boolean = false) : TodaysBoard
 
     companion object {
         /**
@@ -147,7 +152,7 @@ sealed interface TodaysBoard {
          * reached and has no file for the day yet.
          */
         fun choose(booked: BookedClass?, fetched: DayBoard?, lastGood: DayBoard?, notPosted: Boolean = false): TodaysBoard {
-            booked ?: return Nothing("no class booked today or tomorrow")
+            booked ?: return Nothing("no class booked today or tomorrow", noClass = true)
             if (booked.tag == null) return Nothing("the next class, \"${booked.title}\", names no format (2G or 3G)")
             val day = fetched?.takeIf { it.date == booked.date }
             if (day != null) return fromDay(booked, day, stale = false) ?: Nothing("no board posted for ${booked.date} yet")

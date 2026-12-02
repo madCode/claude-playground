@@ -45,21 +45,27 @@ data class Progress(val wentUp: List<WentUp> = emptyList(), val next: List<Next>
 
         fun of(log: List<Logged>, today: LocalDate): Progress {
             // Sessions on one date keep the order they were logged in. An exercise the sheet
-            // gives no weight (a banded or bodyweight one an import still has a number for)
-            // has no number to move.
-            val byExercise = log.filter { it.judged && Sheet.wantsWeight(it.exercise) }.sortedBy { it.date }.groupBy { it.key }
-            val wentUp = byExercise.values.mapNotNull { sessions -> wentUp(sessions, today) }
+            // gives no weight (a bodyweight one an import still has a number for)
+            // has no number to move. Wordings that share a weight are one exercise here, as
+            // they are to the coach, or one step would be listed once for each.
+            val weighted = log.filter { it.judged && Sheet.wantsWeight(it.exercise) }
+            // Each wording's history as the coach reads it; wordings that end on the same
+            // session are one exercise. Not by [Reading.Known.weightKey] alone: the coach keeps
+            // "alternating" apart from a session with one dumbbell, and so must the card.
+            val byExercise = weighted.map { it.exercise }.distinctBy { it.key }
+                .map { exercise -> Progression.own(exercise, weighted) }.filter { it.isNotEmpty() }.distinctBy { it.last() }
+            val wentUp = byExercise.mapNotNull { sessions -> wentUp(sessions, today) }
                 .sortedByDescending { it.on }.take(MOST)
             // Only what was lifted lately: an exercise last seen in the spring is ready too, and
             // a list of those would bury the ones coming up. The most recent first.
-            val next = byExercise.values.map { it.last() }.filter { !it.date.isBefore(today.minusWeeks(WEEKS)) }.sortedByDescending { it.date }.mapNotNull { last ->
-                val s = Progression.suggest(last.exercise, last.target, log) as? Suggestion.Weight
+            val next = byExercise.map { it.last() }.filter { !it.date.isBefore(today.minusWeeks(WEEKS)) }.sortedByDescending { it.date }.mapNotNull { last ->
+                val s = Progression.suggest(last.exercise, last.target, log, Rules(today = today)) as? Suggestion.Weight
                     ?: return@mapNotNull null
                 when {
-                    s.change == Change.UP && s.caution == null -> Next(last.key, s.load, last.firstTarget, ready = true)
+                    s.change == Change.UP && s.caution == null -> Next(Estimated.name(last.exercise), s.load, last.firstTarget, ready = true)
                     // Promised only where the count is known: a session logged next with its
                     // count said starts the two afresh against one whose count nobody said.
-                    s.oneMore && last.load.count != null -> Next(last.key, s.load, last.firstTarget, ready = false)
+                    s.oneMore && last.load.count != null -> Next(Estimated.name(last.exercise), s.load, last.firstTarget, ready = false)
                     else -> null
                 }
             }.sortedBy { !it.ready }.take(MOST)
@@ -92,7 +98,8 @@ data class Progress(val wentUp: List<WentUp> = emptyList(), val next: List<Next>
                 }
                 when {
                     !asFirst || logged.heaviestOnly || (e.shownCount != null && logged.load.count != null && e.shownCount != logged.load.count) -> Unit
-                    logged.load.lb > shown -> heavier++
+                    // The bell the sheet's dumbbell stood for is as suggested.
+                    logged.load.lb > shown && Rack.atMost(logged.load.lb.toDouble()) != shown -> heavier++
                     logged.load.lb < shown || !done(logged) -> lighterOrShort++
                     else -> asSuggested++
                 }
@@ -112,7 +119,7 @@ data class Progress(val wentUp: List<WentUp> = emptyList(), val next: List<Next>
             if (latest.date.isBefore(today.minusWeeks(WEEKS)) || !sound(latest) || latest.anchor == null || latest.load.count == null) return null
             val before = sessions.filter { it.date < latest.date && sound(it) && it.anchor == latest.anchor && it.load.count == latest.load.count }
             val best = before.maxByOrNull { it.load.lb } ?: return null
-            return if (latest.load.lb > best.load.lb) WentUp(latest.key, best.load, latest.load, latest.anchor, latest.date) else null
+            return if (latest.load.lb > best.load.lb) WentUp(Estimated.name(latest.exercise), best.load, latest.load, latest.anchor, latest.date) else null
         }
 
         // Every set at the top of what was asked, and a ladder's first weight kept: "in range"

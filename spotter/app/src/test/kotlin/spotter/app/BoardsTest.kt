@@ -129,8 +129,9 @@ class BoardsTest {
         assertTrue(noCalendar.reason.contains("calendar"))
     }
 
-    // Logged, the sheet moves on to tomorrow's class, and today's stays loggable from its kept
-    // board: the evening before, and coffee after class.
+    // Logged, the sheet stays until three hours after the class began, then moves on to
+    // tomorrow's, and today's stays loggable from its kept board: the evening before, and
+    // coffee after class.
     @Test
     fun aLoggedClassMovesOnAndStaysLoggable() {
         val tomorrow = day.plusDays(1)
@@ -147,8 +148,11 @@ class BoardsTest {
         assertEquals(day, (loader.load(after)!! as TodaysBoard.Lines).booked.date)
         assertNull(loader.earlier(after))
         val logged = setOf(day to "2G")
-        assertEquals(tomorrow, (loader.load(after, logged = logged)!! as TodaysBoard.Lines).booked.date)
-        val earlier = loader.earlier(after, logged)!!
+        assertEquals(day, (loader.load(after, logged = logged)!! as TodaysBoard.Lines).booked.date)
+        assertNull(loader.earlier(after, logged))
+        val later = day.atTime(13, 0)
+        assertEquals(tomorrow, (loader.load(later, logged = logged)!! as TodaysBoard.Lines).booked.date)
+        val earlier = loader.earlier(later, logged)!!
         assertEquals(day, earlier.booked.date)
         assertEquals(listOf("* 8 x deadlift"), earlier.lines)
         // Past its window and never logged: the sheet has moved on, the class is still there.

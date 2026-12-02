@@ -17,6 +17,8 @@ data class HistoryState(
     val refused: String? = null,
     /** A picked file is being read. */
     val reading: Boolean = false,
+    /** Rows whose count nobody said, read at the lift's usual number. */
+    val countAssumed: Int = 0,
 )
 
 /** Taking a picked file as the history, and joining it to the log. Plain, so it runs in JVM tests. */
@@ -47,7 +49,7 @@ object HistoryPick {
                 } else {
                     try {
                         if (!wanted()) return
-                        store.save(text, result, today)
+                        store.save(text, result, today, identity)
                         null
                     } catch (e: java.io.IOException) {
                         "Couldn't keep that file on this phone."
@@ -76,6 +78,7 @@ object HistoryPick {
     fun state(result: HistoryImport.Result?): HistoryState = if (result == null) HistoryState() else HistoryState(
         read = result.rows.size,
         left = result.left.entries.sortedByDescending { it.value }.map { "${it.value} ${words(it.key)}" },
+        countAssumed = result.rows.count { it.countAssumed },
     )
 
     private fun words(left: HistoryImport.Left) = when (left) {
@@ -83,7 +86,7 @@ object HistoryPick {
         HistoryImport.Left.TOO_MANY -> "past the limit"
         HistoryImport.Left.SKIPPED -> "skipped"
         HistoryImport.Left.NO_WEIGHT -> "no weight"
-        HistoryImport.Left.OFF_RACK -> "off the rack"
+        HistoryImport.Left.OFF_RACK -> "not a weight anything has"
         HistoryImport.Left.EASIER -> "easier version"
         HistoryImport.Left.BROKE_DOWN -> "form broke down"
         HistoryImport.Left.NOT_NAMED -> "not named"

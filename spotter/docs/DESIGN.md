@@ -8,7 +8,7 @@ DEVLOG.md and the PRs. The few parts that aren't built yet say so.
 One person who takes Orange Theory classes (2G and 3G: a treadmill block and a floor block of
 dumbbell, bench and bodyweight work). The phone can't go into the studio, so Spotter gives
 them, from one glance beforehand, **which weight to grab for each exercise in today's class**,
-with warnings first. In the car afterwards it logs what was actually done, in under a minute.
+each row with its own warning. In the car afterwards it logs what was actually done, in under a minute.
 
 It replaces Carry (`../carry/`) only when it beats Carry on the scorecard (below). Until then
 both are installed side by side.
@@ -24,8 +24,8 @@ both are installed side by side.
   count is unknown say so, and feed only rows whose count they can't contradict.
 - **Every word on a board line is accounted for.** Each is part of the movement, a variation
   the coach knows, or known filler. A word left over makes the row "not sure what this is",
-  with no number borrowed from a plainer exercise. The sheet shows the board's own words, with
-  what Spotter understood beneath, so a misreading is visible at the gym.
+  with no number borrowed from a plainer exercise. The sheet shows the board's own words, and a
+  tap on a row says what Spotter read it as, so a misreading can be seen at the gym.
 - **One coach, in plain Kotlin.** The `coach` module has no Android code and runs in JVM tests.
   There is no second implementation anywhere.
 - **The training data is madCode's.** It lives on the phone, in Android backup and in exports
@@ -60,7 +60,12 @@ both are installed side by side.
     sessions are two days: the same exercise twice in a class is one. Anything between them
     that wasn't clean (a twinge, a miss, a near miss, at any reps) breaks the run, and one
     dumbbell and two aren't the same weight. Coming back to a weight done clean before isn't
-    new. A weight lifted above the sheet's number becomes the number and waits its own two;
+    new: a clean session at the same weight counts however old, and one at a heavier weight if
+    it was within the eight weeks before (TRAINING.md, 9). After longer the lighter weight
+    earns its step with two sessions of its own. A step up isn't taken when the lift was last
+    done, at any reps, more than eight weeks before the class (madCode, 2026-11-24): the sheet
+    holds the weight last done, says how long it has been, and offers no test. At the same
+    reps one clean session at it then takes the step. A weight lifted above the sheet's number becomes the number and waits its own two;
     one that twinged isn't taken up. A big jump's test weight is offered once the weight has settled.
     A clean set that "felt hard" waits a session before stepping up (TRAINING.md, 3).
     Each rep count keeps its own history: the last time these reps were asked is the basis,
@@ -69,7 +74,9 @@ both are installed side by side.
     reps (so a number from long ago doesn't come back). A near miss since, or a latest session
     that can't be compared, only stops a step up. Otherwise the weight converts by Epley from
     the reps done, rounded down, starting from the weight held and never from a step up
-    (TRAINING.md, 5). ▲ ▼ = compare with the session the number rests on.
+    (TRAINING.md, 5). A step up that was earned at the other reps isn't lost: what that
+    dumbbell converts to, when it is more than the number, is offered as "try 30 if set 1 felt
+    easy": one dumbbell above the number at most, and not if it twinged since. ▲ ▼ = compare with the session the number rests on.
     A ladder's sets are each judged against their own round. A ladder logged as "changed" has
     one weight, its heaviest round's: it never raises a number, and stands for that round's
     reps, so round one gets what it converts to. A ladder ticked as listed was done at the
@@ -81,9 +88,14 @@ both are installed side by side.
     round of no more reps holds, as if it felt hard. A timed set
     holds its weight, since it says nothing about reps in reserve, and a timed set and a counted
     one don't convert into each other. A rep target with no reps logged says nothing. A step more than 20% heavier (12 to 15, 20 to 25) is a
-    big jump: the number holds and the heavier one is offered as a test. A new exercise borrows
-    only through a stated factor: one leg from the plain two-legged lift at 0.6; anything else
-    is "new: go light".
+    big jump: the number holds and the heavier one is offered as a test. A lift never logged in its own words
+    takes an estimate from its nearest logged version (below, "Tweaks that take an
+    estimate"); only an exercise with no logged version at all is "new: go light".
+  - *Always a dumbbell's weight.* Whatever was held, the number given back is on the
+    dumbbell rack: after a 26 lb kettlebell the sheet says 25, the dumbbell at or under it,
+    and steps up or down from what was held (clean twice at 26: 30). "As listed" on that
+    row logs the 26 again. Above the heaviest dumbbell there is none to name: what was held
+    stands, never goes up, and comes down by five pounds.
   - *Explanations:* every number carries the reasons behind it.
   - *The sheet* (`Sheet`): a class's board lines in order, under their block headings, each
     exercise row with the board's own words, what Spotter read, its reps a side (round 1 of a
@@ -91,8 +103,11 @@ both are installed side by side.
     complex:") names part of that block. A combo with no history of its own takes the lightest
     of its weighted parts, but only when every one has a number of its own and all are held the
     same way; otherwise it has none, and says which part is missing. A row wants no weight when
-    it says bodyweight or TRX; when it wears a band, holds or pulses with nothing held; or when
-    it is a movement done without one (push-up, plank, burpee) and names nothing to hold. ▲ ▼ =
+    it says bodyweight or TRX; when it holds or pulses with nothing held; or when it is a
+    movement done without one (push-up, plank, burpee, a walk in a band) and names nothing to
+    hold. A band doesn't decide it: it pulls across the lift, and a banded row takes a weight
+    exactly when the same row without the band would. But for a combo: a banded part with
+    nothing held is the band's own exercise there ("low band squat to lateral leg lift"). ▲ ▼ =
     say what the rules decided; a change of reps alone is not a drop. An imported
     load with no count takes the row's when the row's words fix it (goblet, two dumbbells,
     single arm).
@@ -130,6 +145,8 @@ what is on the board, and nothing says so.
     round (trap 8).
   - A number that belongs to the exercise stays in it: "12 x 2 dumbbell bench bridge" is 12
     reps of a two-dumbbell bridge.
+  - A small count right after "to" ("deadlift to 2 x calf raise") says how often the second
+    part is done and is passed over. A count anywhere else in the words leaves the line "not sure".
   - Labels ("Finisher:", "Bonus:", "Buy-in:"), a side ("(R)", "on left") and a trailing "rest"
     come off.
   - Lines that tell the class something ("Goal: match or beat…", "Repeat until time is
@@ -156,7 +173,7 @@ what is on the board, and nothing says so.
   "finisher", "count & remember reps"). A word that is none of these leaves the row unsure: it
   is shown, it can be logged, but it borrows no number.
 - **A full read can still be wrong**, so the reader also refuses these, found on the corpus:
-  - two movements side by side with no connector ("bench bird dog low row", "TRX bridge row");
+  - two movements side by side with no connector ("bench bird dog low row");
   - a word that means one thing on one movement and another elsewhere ("wide" is a stance on
     a squat and a grip on a curl; so are "close" and "narrow"), so such words are only listed with the word that settles
     them ("wide stance", "wide grip");
@@ -164,26 +181,120 @@ what is on the board, and nothing says so.
     a variation of the movement before it, not a combo.
 - **Related exercises are linked by stated factors**, shown in "Why this number". One exists so
   far: one leg from the two-legged lift, at about 0.6. Where no sound factor exists, the row
-  says "new: go light". Until strength per movement is switched on (see the
-  scorecard), only identical exercises share history.
-- **Strength per movement** is being built behind a switch that the app leaves off (`Rules`);
-  the replay tool can turn it on to grade it. Its first link: a variation that differs only in
-  doing one side at a time ("alternating") takes the same dumbbells as the one already logged,
-  either way round. Only between versions logged with two dumbbells (one held in both
-  hands isn't one in each). It borrows at most what was held the last time these reps were
-  asked, never a step up, nothing from a version that twinged, and only until the variation
-  has a log of its own. More links wait on
-  madCode's ruling on which variations share a weight.
-- **New words go to a review list.** The list is built, read only (`ReviewList`): a card
+  says "new: go light".
+- **Words that share a weight.** Some wordings leave the dumbbells as they are, and those share
+  one history: the number, the two clean sessions and a twinge all carry across, and "Why this
+  number" says other wordings were counted. The Progress card lists such wordings once. madCode
+  ruled on the first set (2026-11-23):
+  - "alternating": one side at a time, the same dumbbell in each hand. Only between sessions
+    logged with two dumbbells, or where the words say how it is held ("goblet", "single
+    arm"): one dumbbell held in both hands would be double in one arm.
+  - "dumbbell": it names what the lift is already done with.
+  - "floor" or "bench" on a press, fly or pullover: the floor only shortens the range. Not a
+    triceps extension, which on a bench is another lift than one overhead.
+  - "seated" or "standing" on a lift the legs don't move (not a thruster or push press).
+  - "overhead" on a tricep extension: on these boards the bare one is the overhead one.
+  - "(heavy)" and "(light)" were never part of an exercise's name.
+  Everything else keeps a history of its own until a factor is agreed: one arm, one leg, a
+  split or sumo stance, a bosu, a tempo, an incline, one dumbbell against two. So does a grip
+  word, though madCode's first set had it: boards set "close grip chest press" beside "chest
+  press", lifted at different weights, and the latest session would speak for both. The replay tool
+  can switch sharing off (`-PnoShared`) to grade the coach both ways.
+- **Tweaks that take an estimate.** madCode (2026-11-24): "if it's literally the same
+  exercise with minor tweaks", the sheet gives a number, not "new: go light". A lift never
+  logged in these words takes the weight its nearest logged version last held, shown as
+  "est.", with that version named in "Why this number". Never a step up that version has
+  earned, never more than it was ever lifted at, and nothing from one that twinged. Where two
+  versions are as near, the lighter estimate. One that can't lend (its reps don't convert) is
+  passed over for the next nearest, which then can't say more than the plain lift was ever
+  lifted at, where that was the one passed over. A version that twinged last time leaves no
+  number from itself or from any farther one; it doesn't touch what a nearer one says. Logged once in these words, judged or not, the
+  tweaked lift has a history of its own.
+  **The default** (madCode, 2026-11-28, after 74 of 188 unnumbered rows on the invented
+  history turned out to be a lift already logged, behind a word nobody had written a rule
+  for): a variation word with no rule of its own still leaves the same lift, and takes 0.8,
+  the lighter guess for a harder way of doing it. No estimate only where there are no pounds
+  to carry across (a TRX, bodyweight), or where the word moves the limit to other muscles
+  (a lift held overhead that isn't otherwise: a squat says nothing of an overhead squat,
+  though the overhead squat's weight is a floor for the squat).
+  The words with a rule:
+  - one arm from two: the same dumbbell in the one hand as in each of two, when the session
+    it rests on was logged with two; where it was one, or nobody said, half of it at most,
+    since both arms may have held it. Two arms from one: the same dumbbell in each hand on a
+    lift the arm limits (a press, row, curl, fly or raise, but not a push press or thruster);
+    elsewhere a pair that weighs no more than the one did, since on a lunge the same dumbbell
+    twice would double what the legs move; a lift that is one dumbbell by nature (a
+    pullover) keeps the one. One dumbbell in one hand or in both: the same dumbbell where the
+    legs move it, half of it in one arm where an arm is the limit.
+  - sitting, standing, kneeling or half kneeling, on a lift the legs don't move; a split or
+    staggered stance on such a lift: the same weight.
+  - the back foot up on a bench or a bosu ("foot on bench", "rear foot on bosu", "rear foot
+    elevated") is one thing in three wordings: a lift with one takes another's weight as it
+    stands, and 0.8 of the same lift with both feet down.
+  - "explosive": faster, not heavier.
+  - a band worn while holding a dumbbell: it pulls where the dumbbell doesn't (on a squat, the
+    hips sideways; on a row, the wrists apart).
+  - sumo stance, on a squat or deadlift: with a barbell it lifts the same or a little less
+    (TRAINING.md, 10).
+  - incline or decline, on a press or fly; kneeling or half kneeling, on a lift the legs don't
+    move; a close, neutral, hammer or wide grip; feet on a bosu: the same weight (TRAINING.md,
+    11). A hammer curl lends nothing to the plain curl: it is the stronger of the two. A
+    kettlebell or y-bell takes the dumbbell's weight and lends its own: pounds are pounds,
+    and it is one bell where the dumbbells were a pair, except a side at a time or on a carry.
+    The easier way of doing a lift (a hand on the bench, half the range) takes the plain
+    lift's weight and lends 0.8 of its own, as a hammer curl lends nothing.
+  - one leg from two is 0.6 on a lift the legs move (single leg, split stance, rear foot
+    elevated; a calf raise too), whatever else the two-legged version says (a sumo deadlift
+    feeds a single leg one), and a staggered or b-stance 0.8. From what that version held,
+    never a step it has earned, and counted once: a lunge or a split squat is one-legged
+    already, so a split stance adds nothing to it and a raised back foot only 0.8. Two legs
+    from one take what one leg held, as a floor.
+  - a lift filed under another name that is the same lift done another way (madCode,
+    2026-11-24): a lunge, forward lunge, reverse lunge and walking lunge lend each other
+    their weight; a lateral, curtsy or cross-back lunge starts at 0.8 of theirs and lends them
+    its own as it stands (a curtsy and a cross-back lunge are one move; a lateral lunge says
+    nothing of them); a split squat
+    starts at 0.6 of the squat, and the squat takes nothing back. The nearest logged decides: the lift's
+    own wordings, then the same lift under another name, then one it only starts from.
+  A tweak that makes the lift harder starts it lighter, by a factor rounded down to the rack
+  (TRAINING.md, 11): standing on a bosu 0.8, lying on one for a press 0.9; a slow or
+  "eccentric" lower, or a pulse, 0.85; a pause or "stick it" 0.9; a b-stance 0.8. Two such
+  tweaks multiply. The other way round, the harder version's weight stands for the plain lift:
+  dividing by a guess would make a heavier number.
+  One dumbbell held in both hands, against one in each (TRAINING.md, 12): 1.5 of one of the
+  pair on a squat, a lunge or a tricep extension, where it is held up; 2 on a deadlift or a
+  Romanian deadlift on two legs, where it hangs. The multiple only from a session logged as a
+  pair; on any other lift, or where nobody said how it was held, the same dumbbell, and back
+  from one in both hands a pair that weighs no more than it. A bare row takes a goblet one's
+  dumbbell as it was held.
+  The replay tool can't yet switch estimates off on their own; `Rules.estimates` is there for it.
+- **New words go to a review list.** The list (`ReviewList`) is a card
   under Progress, "Words Spotter doesn't know yet", reads the boards kept on the phone (the
   last 7 fetched) and lists each line's unknown words together ("front foot"), the ones seen
   on the most days first, with the latest line they were on. The boards are strangers' text,
   so line breaks and text-reordering marks are taken out, a day counts once for a set of
   words, at most 300 lines of a day's board are read (none longer than 160 characters), and
-  each entry has two lines of the card at most. Sorting them isn't built yet: madCode sorts each new word or name once: which movement,
-  which variation, harder or easier, or filler. The answer is an event in the phone's log, so it
-  never relabels history already logged and is backed up with it. A useful answer can be
-  proposed back to the starting list in a PR.
+  each entry has two lines of the card at most.
+- **A word is sorted by tapping it** (madCode, 2026-11-25). Two answers: "ignore this word"
+  (it is passed over from then on), or "it's another name for…" with an exercise found by
+  typing part of its name. The card says back what the answer will do, and how that line will
+  then read, before the yes. "Neither: leave it" answers nothing: a new exercise, or a new way
+  of doing one, needs the lists themselves. Answers are listed under the words and each can
+  be undone.
+  - An answer is laid over the starting lists whenever a line is read (`Vocabulary.with`), so
+    it changes today's sheet, later boards and an imported history at once, and undoing it
+    changes them back. The lists' own words win: an answer for a word a list later learns is
+    spent.
+  - Not every word takes an answer: a count ("2 x"), or a word the reader settles by its
+    neighbours ("press", "rotation", "reach"), would be read by the answer on every line and
+    change lines that read today. And an answer is only kept when it changes the line it was
+    seen on: words that aren't side by side there, or a name that makes two exercises of the
+    line, are said back as "nothing to keep".
+  - A row already logged keeps the exercise it was logged as, whatever is answered or undone
+    afterwards.
+  - Answers are kept in the app's own storage (`word_answers.json`), not in the log and not
+    in Android backup: on a new phone they are answered again. A useful one can be proposed
+    back to the starting list in a PR.
 - **Where the lists live.** The starting lists are public knowledge, so they are JSON files in
   `coach/src/main/resources/spotter/`, shipped inside the app and changed by PR:
   `movements.json` (each movement, its true synonyms, pattern, muscles, and whether it is
@@ -277,10 +388,19 @@ reason, so the import can say what it didn't take:
 
 - **The exercise** is named by Spotter's own lists from the line as written, or from the name
   the row was filed under when an old row has no line. Not named in full: left out.
-- **The weight** is one dumbbell's, brought down to a dumbbell on the rack (22.5 is read as 20).
-  Heavier or lighter than the rack: left out, something else was held.
+- **The weight** is what one of them weighed, in whole pounds as written: a dumbbell's, or a
+  kettlebell's 26 or 53 (madCode, 2026-11-28: pounds are pounds). A half pound is someone's
+  sum and is brought down to a dumbbell on the rack (22.5 is read as 20). Lighter than the
+  lightest dumbbell, over 150, or a row that says "dumbbell" and is heavier than any: left out.
 - **The count** is fixed by the name where it can be (a goblet squat, a single-arm press: one),
-  then by the row's own hint (two dumbbells, one, a Ybell), else unknown.
+  then by the row's own hint (two dumbbells, one, a Ybell), then, in the replay tool only, by a counts
+  file where one is given ([COUNTS-FORMAT.md](COUNTS-FORMAT.md): private, like the history). Last,
+  the number the lift is usually done with, where the movement list gives one (a deadlift
+  two, a halo one, a sumo squat one): a starting guess for anyone's import, and the home
+  screen says how many rows rest on it. The boards are the same in every studio, so the list
+  is seeded from madCode's own experience of each lift (2026-11-24, at their word). Only the plain lift: a sumo or one-legged deadlift, or a triceps extension lying on a bench,
+  is as often done the other way. And not where the owner's file has a rule for the lift that
+  didn't fit the line. A lift that goes either way (a squat, a lunge) stays unknown.
 - **The reps** are a side. The row doesn't say whether its numbers count a side or both, so the
   asked number is matched to the line: against "12 total", asked 12 is both sides (8 done is 4
   a side) and asked 6 is a side. Where it can't be told (10 against "12 total", 8 against
@@ -298,15 +418,17 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
 ## Where the inputs come from
 
 - **The board:** `boards/YYYY-MM-DD.json` (schema `carry-board/1`) on this repository's
-  `carry-boards` branch, which a scheduled job refreshes every half hour, fetched from
+  `carry-boards` branch, which a job refreshes about every twenty minutes, fetched from
   `raw.githubusercontent.com` with no key (`app/today/Boards`). A file is kept only when it reads
   as that day's board; the phone keeps a week of them. The last good board is used when the
   day's can't be fetched, so a Reddit, GitHub or Wi-Fi outage shows an earlier day's sheet
   marked with its date, never a blank or wrong one, and never a later day's. A class with no
   board of its own borrows the other format's, labelled (`TodaysBoard` in the coach).
 - **Which class:** the next booked class in the phone's calendar (`Booking`): today's, until
-  it is logged and over (50 minutes after its start, so rows saved mid-class don't swap the
-  sheet) or three hours after it starts (long enough to log it in the car), then tomorrow's. So the evening before a morning class shows that class once today's is logged.
+  three hours after it starts (long enough to log it in the car), then tomorrow's, so the
+  evening before a morning class shows that class. Logging it doesn't move the sheet on
+  sooner (madCode, 2026-11-28): it stays, each row saying what was logged for it, with
+  "Change the log".
   The latest class already started stays loggable for two days after the sheet has moved on:
   "… isn't logged yet · Log it" first on the screen, from that day's board as kept on the
   phone, or "Change the log for …" once it has rows. The format is in the event title ("Orange 60 Min 2G").
@@ -316,29 +438,72 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
 
 ## Screens
 
-- **Home**: the name, the update box when a build is waiting, today's sheet, then the imported
-  history and the backup folder (each with what to do about it), and the version at the bottom,
-  copied in one tap.
+- **Three tabs** along the bottom, in words (madCode, 2026-11-26). The app opens on
+  **Today**: the update box when a build is waiting, and the sheet, with nothing else around
+  it at the door. **History**: the Progress card, then past classes. **Settings**:
+  words to sort, the imported history, the backup folder (each with what to do about it) and
+  the version, copied in one tap. What is open on a tab, a half-logged class or a word being
+  sorted, is still open on coming back to it. Turning the phone keeps the tab; coming back
+  to the app after ten minutes opens it on Today, whatever Android kept. The tabs make way
+  for the keyboard. With no class booked today or tomorrow, no class left to log and no build
+  waiting, Today has one sentence to say, so the app opens on History instead (madCode,
+  2026-11-26); this is decided once each time the app is opened, when the calendar has been read, so nothing found later moves the screen, and a tab picked by hand stands.
+- **Light or dark** as the phone is set (`Theme.kt`): one palette, each colour named for
+  what it is for, with a value for each. No screen names a colour of its own.
 - **The sheet** (`SheetView`): the class, its date and start ("2G · Sat 21 Nov · 9:50"); notes
-  when the board is borrowed or from an earlier day; the warnings; then each row in board order
-  under its block, with the board's own words, what Spotter read beneath, and the number on the
-  right. A tap on a row shows why, and stays open through a rotation. With no class booked,
+  when the board is borrowed or from an earlier day; then each row in board order under its
+  block. The number leads the row, large ("2×30"), in a column the eye can run down, with a
+  few words under it on where it comes from ("▲ up", "same", "estimate"); a row with
+  no number says so there in two words ("go light", "no weight", "not sure"). A sentence goes
+  beside the board's own words, where it can't push the numbers out of line: why there is no
+  number, an offer ("try 35 if set 1 felt easy"), a count nobody knows, and for a word
+  Spotter doesn't know, that it is sorted under Settings. A row's warning is in the row. A tap on a row shows why, and what
+  Spotter read the line as in plain words, and stays open through a rotation. "Log this
+  class" is under the rows: logging is for after. With no class booked,
   no board yet or no calendar, it says which in a sentence. The board kept on the phone shows
   at once and the fetched one replaces it, so weak signal never blanks the sheet. TalkBack
   hears the number in words ("two 30 pound dumbbells, up from last time"). Warnings
   are a twinge last time, a line Spotter couldn't read, and a combo part with no number.
+- **Past classes** (`PastView`, under History): every class with a logged weight, newest
+  first, the phone's own log and the imported history together; a day logged on the phone
+  hides the import's version of it. Thirty show, with a button for earlier ones. A class
+  opens its rows: what was held, large, as on the sheet, with the reps and anything said
+  (felt easy, twinge). A class logged on the phone shows its rows ticked with nothing held too, with a
+  dash. An imported class shows every row the file has for it, in the
+  file's order: the ones the coach leaves out (no weight, skipped, something off the rack)
+  with a dash or the file's own weight and why, and no lift to open. Their reps aren't
+  shown (the file may count both sides), and a day of nothing but skipped rows is no class. A row opens that lift over time: each session of it and of its other
+  wordings that take the same dumbbells, which is what its sheet number is worked from. An
+  opened sheet row has "Past sessions" leading to the same place, also when its number is
+  read from another wording. Read only. Back goes lift, class, list, and the list is where it
+  was left; what is open survives a rotation, and is closed after ten minutes away.
 - **The calendar** is asked for once, on first open. Refused, the sheet explains what is read
   (titles and times of entries from two days ago to tomorrow; the earlier days are for a class
   not yet logged) and offers the ask again, or Android's settings once Android stops asking.
-- **Log** ("Log this class" on the sheet). The same rows. Each weighted row is "✓ as listed"
-  (the sheet's number, and the board's reps: a range's low end) or "changed": the heaviest
-  dumbbell picked from the whole rack in one tap, one or two, and reps on a stepper. Opening
-  "changed" logs nothing until a weight is picked, and the count is never guessed: it comes
-  from the row's words, the sheet's number or the last log, or the row asks "One dumbbell or
-  two?". Tapping "changed" again closes the rack. With "felt easy / hard", "twinge", "had to stop"
-  and "easier version" one tap away. A row with no number yet has only "changed". Untouched rows
+- **Log** ("Log this class" on the sheet). The same rows. Each row Spotter read is "✓ as listed"
+  (the sheet's number and the board's reps) or "changed". A row the sheet gives no weight (a
+  push-up, a plank) has the same two (madCode, 2026-11-27): ticked, it is done with nothing
+  held, kept in the log as a weight of 0, which is no part of what the coach reads or the
+  scorecard grades; "changed" opens the rack for a weight that was added, logged like any
+  other. "Changed" shows the reps and what can be said of the set (an easier version) at
+  once, on every row: said before a weight is picked it is said of the row as listed, or
+  where the sheet lists no weight, of the row done with nothing held. "No weight" under the
+  rack says the same of any row: a squat listed with dumbbells, done without (madCode,
+  2026-11-29). The sheet still gives that row no number afterwards, and says what was held last in
+  its why. A weight held for it does count for the wording that names a dumbbell
+  ("dumbbell crunch" after a crunch done holding one), and isn't in the graded files. A line with a range ("8 - 10 x") has
+  no tick: it shows a button for each count, in the board's own numbers, and the one tapped is
+  saved at the sheet's number, so no reps are logged that weren't seen (a range wider than seven
+  counts shows its two ends; an odd total keeps the tick). On a row being changed, a count sets
+  that set's reps and leaves its weight alone. "Changed": the heaviest
+  dumbbell picked from the whole rack in one tap, or "Other weight", a whole number of pounds typed and set, for anything the rack doesn't list (a kettlebell; 3 to 150) (narrow keys, as many across as stay wide enough to hit: two rows on most phones), one or two, and reps on a stepper. Choices and what is said of a set are the same pill, filled or tinted when on, and on means logged: an open rack or an open field fills nothing, and a flag keeps room for its tick so turning it on moves nothing; Clear and Remove are plain words, so undoing doesn't compete with doing. Opening
+  "changed" logs nothing until a weight is picked, and the count comes
+  from the row's words, the sheet's number or the last log. Failing those the row asks "One
+  dumbbell or two?", with the lift's usual number already chosen where the list has one, and
+  keeps the question on show so it changes in one tap. Tapping "changed" again closes the rack. The tap that opens it scrolls it into view, on a row low on the screen. With "felt easy / hard", "twinge", "had to stop"
+  and "easier version" one tap away. A row with no number yet has only that button, which says "Pick weight". A weight the rack doesn't list is asked "One weight or two?". Untouched rows
   stay unlogged, never "skipped". A row ticked as listed shows "Felt easy" beside the tick, one
-  tap, since it is what lets a weight go up after one session. Save writes events (`Logging` in the coach, one transaction):
+  tap, since it is what lets a weight go up after one session. Save sits in a bar above the tabs, in reach however long the class is, beside how many rows are logged ("5 of 12"); the bar gives way to the keyboard, as the tabs do. "Close" in that bar, or the phone's Back, leaves the log with what was entered kept: the sheet then says "Continue logging", with "Discard" beside it, until it is saved or thrown away, through rotation and the app being killed by Android. Each class keeps its own, so a look at one class's log leaves the other's. It is kept with the screen, not on disk: swiping the app away, or Back from the sheet on Android 11 and older, lets go of it. Save writes events (`Logging` in the coach, one transaction):
   a new row is logged, a changed one corrected, one cleared removed, an unchanged one left
   alone. Reopened, the screen shows what is logged. A class's own sheet keeps the numbers from
   before it; the next class reads what was done. With two classes in a day, a class reads a row of
@@ -356,7 +521,7 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
   climbs is one tap a round. "One weight" goes back to the rack, at the heaviest.
 - An exercise the board missed: typed under the rows as the board would say it ("8 x chest
   press") and read by the same reader, it becomes a row under "Added by you" and is logged
-  like any other. A line Spotter can't name in full, one with no weight, one with no reps
+  like any other. A line Spotter can't name in full, one with no reps
   or time, or one asking more than 99 reps isn't added, and says why. A log from a row since
   gone is never carried onto an added row: that one is a set of its own. An added row not yet
   saved has "Remove".
@@ -463,6 +628,6 @@ Beside it, the board corpus is to be graded line by line (not built yet: BACKLOG
 grade"): how many rows are read fully, unsure, or wrong against hand-checked answers. Wrong
 stays at zero; unsure falls as the review list grows.
 Spotter switches on for real when, over the same weeks of real classes, it numbers more rows
-than Carry, gets more close, and is high no more often. Strength per movement (variations
-reading one estimate through stated factors) ships behind a switch and is judged the same way
-against plain per-exercise rules before it is turned on.
+than Carry, gets more close, and is high no more often. Shared weights are on, at madCode's word
+(2026-11-23), and the replay tool can switch them off to judge them the same way. Factors
+between variations that do change the weight are judged there before they are turned on.

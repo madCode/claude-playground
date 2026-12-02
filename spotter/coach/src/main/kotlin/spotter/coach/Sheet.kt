@@ -13,7 +13,7 @@ data class SheetRow(
     val reading: Reading,
     /** Reps a side the row asks for (the first round of a ladder); null when timed. */
     val target: IntRange?,
-    /** Null when the row wants no weight: bodyweight, or banded with nothing held. */
+    /** Null when the row wants no weight: bodyweight, or a movement done without one. */
     val suggestion: Suggestion?,
     /** Said before the number: "not sure what this is", a part with no number. */
     val warnings: List<String>,
@@ -31,6 +31,62 @@ data class SheetRow(
                 reading.words.takeIf { it.isNotEmpty() }?.let { " (" + it.joinToString(" ") + ")" }.orEmpty()
         }
 
+    /**
+     * What leads the row at a glance: the dumbbells to pick up ("2×30"), or in two words why
+     * there are none to say ("go light", "no weight", "not sure").
+     */
+    val headline: String
+        get() = when (val s = suggestion) {
+            is Suggestion.Weight -> s.load.count?.let { "$it×${s.load.lb}" } ?: "${s.load.lb} lb"
+            is Suggestion.NoNumber -> if (fresh(s)) "go light" else "no number"
+            null -> if (reading is Reading.NotSure) "not sure" else "no weight"
+        }
+
+    // New to the log, whether or not there is more to say about why it has no number.
+    private fun fresh(s: Suggestion.NoNumber) = s.new || s.reason.startsWith("new:")
+
+    /** A word or two under [headline] on where it comes from; null when it needs none. */
+    val caption: String?
+        get() = when (val s = suggestion) {
+            is Suggestion.Weight -> when (s.change) {
+                Change.UP -> "▲ up"
+                Change.DOWN -> "▼ down"
+                Change.SAME -> "same"
+                Change.NEW -> "new"
+                Change.EST -> "estimate"
+            }
+            is Suggestion.NoNumber -> "new".takeIf { fresh(s) }
+            null -> null
+        }
+
+    /**
+     * A sentence that goes with the row, beside the board's words and not under the number,
+     * where it would push the exercises out of line: an offer, a count nobody knows, why there
+     * is no number, why the line wasn't read. Null when there is nothing to add.
+     */
+    val aside: String?
+        get() = when (val s = suggestion) {
+            is Suggestion.Weight -> listOfNotNull(
+                "one dumbbell or two isn't known".takeIf { s.load.count == null },
+                s.test?.let { "try ${it.lb} if set 1 felt easy" },
+            ).joinToString(" · ").ifEmpty { null }
+            // "new: its parts are held differently" is new all the same, with a reason to give.
+            is Suggestion.NoNumber -> s.reason.removePrefix("new: ").takeIf { !s.new }
+            null -> (reading as? Reading.NotSure)?.let { r ->
+                when (r.why) {
+                    // Where it can be put right.
+                    Why.UNKNOWN_WORDS -> "\"${r.words.joinToString(" ")}\" isn't known yet: say what it is under Settings"
+                    Why.TWO_MOVEMENTS -> "reads as two exercises side by side"
+                    Why.A_CHOICE -> "a choice of two"
+                    Why.CONFLICT -> "two words that don't go together"
+                    else -> "no exercise named"
+                }
+            }
+        }
+
+    /** The exercise in plain words, for the row's detail, so a misreading can be seen; null when not read. */
+    val readAs: String? get() = (reading as? Reading.Known)?.let(Estimated::name)
+
     /** Why the number is what it is, for the row's detail. */
     val why: List<String>
         get() = when (val s = suggestion) {
@@ -38,7 +94,9 @@ data class SheetRow(
             is Suggestion.NoNumber -> listOf(
                 if (s.new) "Nothing logged for this exercise yet, and no sound link to one that has: start light." else s.reason,
             )
-            null -> listOf(if (reading is Reading.NotSure) "Not sure what this is, so no number." else "Done without a weight.")
+            null -> if (reading is Reading.NotSure) listOf("Not sure what this is, so no number.") else {
+                listOfNotNull("Done without a weight.", lastHeld?.let { "Last time you held ${it.label}." })
+            }
         }
 }
 
@@ -76,6 +134,7 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
                     Change.DOWN -> " ▼"
                     Change.SAME -> " ="
                     Change.NEW -> " new"
+                    Change.EST -> " est."
                 },
             )
             s.test?.let { append(" · try ${it.lb} if set 1 felt easy") }
@@ -162,23 +221,29 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
                 val why = (reading as Reading.NotSure).why
                 return SheetRow(id, block, line, reading, target, null, listOf("not sure what this is (${why.name.lowercase().replace('_', ' ')})"))
             }
-            if (!wantsWeight(reading)) return SheetRow(id, block, line, reading, target, null, emptyList())
+            // No number, ever (madCode, 2026-11-27): a weight once added to a push-up is said in
+            // the row's why, not suggested.
+            if (!wantsWeight(reading)) return SheetRow(id, block, line, reading, target, null, emptyList(), log.lastOrNull { it.key == reading.key }?.load)
             val warnings = mutableListOf<String>()
             val suggestion = withRowCount(combo(reading, target, log, warnings, rules), reading)
             (suggestion as? Suggestion.Weight)?.caution?.let { warnings += it }
-            val lastHeld = log.filter { it.key == reading.key && it.judged }.sortedBy { it.date }.lastOrNull()?.load
+            val lastHeld = Progression.own(reading, log, rules).lastOrNull()?.load
             return SheetRow(id, block, line, reading, target, suggestion, warnings, lastHeld)
         }
 
-        // Trap 6: a bare squat wants a weight. Bodyweight and TRX don't, nor a band, hold or pulse
-        // with nothing held, nor a bare push-up or plank, done without one unless the line names it.
-        internal fun wantsWeight(reading: Reading.Known): Boolean = reading.parts.any { wantsWeight(it) }
+        // Trap 6: a bare squat wants a weight. Bodyweight and TRX don't, nor a hold or pulse with
+        // nothing held, nor a bare push-up or plank, done without one unless the line names it.
+        // A band doesn't decide it (madCode, 2026-11-24): it pulls across the lift, round the
+        // wrists on a row or the knees on a squat, and says nothing of what is held.
+        // In a combo the band keeps its old reading: "low band squat to lateral leg lift" is
+        // the band's own exercise, and the squat's dumbbells would be a guess.
+        internal fun wantsWeight(reading: Reading.Known): Boolean = reading.parts.any {
+            wantsWeight(it) && (reading.parts.size == 1 || it.implement != null || it.variations["band"] == null || it.variations["arms"] == "single")
+        }
 
         private fun wantsWeight(p: Part): Boolean = when (p.implement) {
             "bodyweight", "trx" -> false
-            null -> !p.movement.bodyweight && p.variations["mode"] != "hold" && p.variations["tempo"] != "pulse" &&
-                // A band with nothing held, unless one arm says a dumbbell is in it.
-                (p.variations["band"] == null || p.variations["arms"] == "single")
+            null -> !p.movement.bodyweight && p.variations["mode"] != "hold" && p.variations["tempo"] != "pulse"
             else -> true
         }
 
@@ -192,7 +257,9 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
         private fun combo(reading: Reading.Known, target: IntRange?, log: List<Logged>, warnings: MutableList<String>, rules: Rules): Suggestion {
             val own = Progression.suggest(reading, target, log, rules)
             if (reading.parts.size == 1 || own is Suggestion.Weight) return own
-            if (log.any { it.key == reading.key }) return own
+            // Logged in any wording, however it was held and judged or not, its "no number"
+            // stands: the parts aren't a way round it.
+            if (log.any { it.key == reading.key || (rules.shared && it.exercise.weightKey == reading.weightKey) }) return own
             val weighted = reading.parts.filter { wantsWeight(it) }
             if (weighted.map { it.implement }.toSet().size > 1) return Suggestion.NoNumber("new: its parts are held differently")
             val parts = weighted.map { part -> part to Progression.suggest(Reading.Known(listOf(part), emptySet()), target, log, rules) }

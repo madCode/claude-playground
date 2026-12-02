@@ -166,6 +166,117 @@ EMG studies). Reasoned for a dumbbell skier swing.
 - McGill & Marshall 2012, doi:10.1519/JSC.0b013e31823a4063; Zebis et al. 2013,
   doi:10.1136/bjsports-2011-090281; Van Gelder et al. 2015, PMID 26618061 (abstracts).
 
+## 9. Coming back to a weight after time away
+
+- **With no training at all, strength holds for about three to four weeks and then falls**,
+  more the longer the break (several agree on the shape; the sizes vary a lot). One review of
+  elite contact-sport athletes found strength kept "for up to 3 weeks" and an average loss of
+  about 14% over breaks averaging seven weeks.
+- **What is lost comes back fast**: after ten weeks off, novices regained their strength within
+  five weeks of training (thin: one trial).
+- **A small dose keeps it**: one session a week, at the same relative load, held strength for
+  up to 32 weeks (thin: one trial and a narrative review).
+- **Nothing measures a lift left out while the same muscles go on training**, which is this
+  app's case. That strength lasts well beyond eight weeks is reasoned from the line above; the
+  skill of the lift itself (balance, coordination) isn't measured by anything found.
+- **Every source counts in weeks, none in sessions.**
+
+For Spotter: a heavier weight done clean vouches for a lighter one come back to for eight
+weeks, madCode's choice (2026-11-23). It is on the cautious side for someone still training,
+and costs little: after it, the lighter weight goes up on its own two clean sessions. Weeks,
+not classes, as the research counts. The eight weeks run between the heavier session and the
+lighter one. A step already earned doesn't expire, however long the lift then goes undone:
+whether it should is madCode's to say (BACKLOG, "Your call"). DESIGN.md, "Progression".
+
+All abstracts only, but for Rowe:
+
+- McMaster et al. 2013, doi:10.1007/s40279-013-0031-3: the three weeks and the 14%.
+- Bosquet et al. 2013, doi:10.1111/sms.12047: 103 studies; loss grows with the break.
+- Halonen et al. 2024, doi:10.1111/sms.14739: ten weeks off, regained in five.
+- Bickel et al. 2011, doi:10.1249/MSS.0b013e318207c15d; Spiering et al. 2021,
+  doi:10.1519/JSC.0000000000003964: the maintenance dose.
+- Hwang et al. 2017, doi:10.1519/JSC.0000000000001807; Ogasawara et al. 2011,
+  doi:10.1111/j.1475-097X.2011.01031.x: no loss after two or three weeks.
+- Rowe et al. 2024, doi:10.1007/s00421-024-05509-z (full text): 1RM unchanged after four weeks.
+
+## 10. Sumo and wide stances
+
+- **Where the most a person could lift was measured in both stances, the wide one came out
+  equal or a little lower, never higher** (several agree; all with a barbell near maximum).
+  Deadlift: +0.7% in novices, -1.6% in trained women, -5% in a mixed group. Squat: equal in
+  rugby players, 6-7% lower in recreational lifters.
+- **The sumo deadlift moves the bar a shorter way**, so each rep is less work, but that did
+  not make the most lifted any heavier.
+- **Nothing is measured with dumbbells.** A dumbbell between the legs in a wide stance may
+  travel further, not less (reasoned).
+- **People differ**: the two stances track each other closely, with body proportions deciding
+  who gains a little from which.
+
+For Spotter: sumo takes the regular stance's weight as its first estimate, and no "try
+heavier": the measured differences are under 3 lb at these weights, less than a step on the
+rack either way. The person's own log moves it from there.
+
+- Cholewa et al. 2019, PMID 31427866 (full text): 47 novices, 1RM the same in both.
+- Valenzuela et al. 2021, doi:10.3390/sports9020027 (full text): sumo about 5% lower.
+- Gundersen et al. 2025, doi:10.1519/JSC.0000000000005011 (abstract): trained women, 3RM.
+- Lahti et al. 2019, doi:10.1111/sms.13305 (full text); Larsen et al. 2021,
+  doi:10.3389/fspor.2021.719013 (full text): squat stance width.
+- Escamilla et al. 2000, doi:10.1097/00005768-200007000-00013 (abstract): the shorter bar path.
+
+## 11. Tweaks that make a lift harder
+
+Nearly all with a barbell, in trained young men. Read as abstracts unless marked.
+
+- **An unstable surface lowers what can be lifted** (thin). Standing: squat force was 19% lower
+  on a bosu than on the floor. Lying: a barbell press on a ball or cushion was 7 to 8% lower.
+- **A slow lower costs load** (several agree, all bench press): 6% less at a 5-second lower,
+  12 to 13% less at 8 to 10 seconds, and fewer reps at a set weight.
+- **A pause costs a little**: about 6% on a bench press (one study, known from a summary only).
+- **Grip width moves a barbell press by under 11%**, a neutral curl is as strong as any, and a
+  decline press is within 3% of flat: all under a step on this rack.
+- **A kettlebell and a dumbbell of the same weight work the same muscles about as hard.**
+  Nothing on a y-bell.
+- **Nothing found** on a pulse, a staggered or b-stance, kneeling, or feet on a bosu.
+
+For Spotter (madCode approved the set, 2026-11-24): a first go at a tweaked lift starts from
+the plain lift's weight, times 0.8 standing on a bosu, 0.9 lying on one, 0.85 for a slow lower
+or a pulse, 0.9 for a pause, 0.8 for a staggered or b-stance; and the same weight for a
+close, neutral, hammer or wide grip, a decline, kneeling on an arm lift, or feet on a bosu.
+Where nothing was found and the tweak makes the lift harder, the lighter guess. The person's
+own log replaces it after one session. Since 2026-11-28 that lighter guess, 0.8, is also what
+any variation word with no finding of its own takes (a reverse grip, a balance on one leg for
+a curl, a direction or a range): madCode would rather start light on a number than on none,
+and nothing here says such a word makes another lift. A kettlebell or y-bell is read in
+pounds like a dumbbell (the muscles agree; the person picks the nearest one on offer). Still
+left out: a hammer curl's weight for the plain curl (it is the stronger).
+
+- Saeterbakken & Fimland 2013, doi:10.1519/JSC.0b013e3182541d43: the bosu squat.
+- Saeterbakken & Fimland 2013, doi:10.1519/JSC.0b013e3182606d3d: the unstable press.
+- Wilk et al. 2020, doi:10.2478/hukin-2020-0001 (full text): the slow lower.
+- Saeterbakken et al. 2017, doi:10.1515/hukin-2017-0047 (full text): grip width and decline.
+- Lockie et al. 2017, doi:10.1515/hukin-2017-0109 (full text): close grip.
+- O'Connell et al. 2021, doi:10.3233/WOR-213486: curl grips.
+- Busch et al. 2024, PMID 38432822: kettlebell and dumbbell.
+
+## 12. One dumbbell in both hands, or one in each
+
+- **Nothing compares a goblet hold with two dumbbells.** The nearest measure is a barbell
+  held in front against one on the back: the front squat was 74 to 82% of the back squat in
+  three studies (thin). Of a pair of dumbbells that is 1.5 to 1.6 of one of them.
+- **A goblet squat is limited by the hold**, the arms and upper back, before the legs
+  (reasoned; one trainer's guide says the same).
+- **Nothing on a deadlift or a tricep extension** held as one dumbbell or two. A dumbbell
+  hanging from straight arms asks no more of them than one in each hand (reasoned).
+
+For Spotter (madCode, 2026-11-24): one dumbbell in both hands starts at 1.5 of one of the pair
+on a squat, a lunge and a tricep extension, and at 2 on a deadlift or Romanian deadlift. 1.8
+would be above every ratio found. Other hinges take no estimate: a good morning holds the
+dumbbell at the chest, and a swing is one dumbbell by nature.
+
+- Gullett et al. 2009, doi:10.1519/JSC.0b013e31818546bb (full text): 78%.
+- Coratella et al. 2021, PMID 33477561 (full text): 74 to 82%.
+- Bozkurt et al. 2026, doi:10.3389/fphys.2025.1727141 (full text): 74%.
+
 ## Leads, not conclusions
 
 - The NSCA textbook's exact 2-for-2 wording.
