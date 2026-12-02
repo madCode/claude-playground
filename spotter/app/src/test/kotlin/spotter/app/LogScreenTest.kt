@@ -215,6 +215,11 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").assertIsNotSelected()
         compose.onNodeWithContentDescription("8 - 10 x deadlift, logged: 2×40").assertDoesNotExist()
         compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").performClick()
+        // With its rack open, the same tap closes the rack and keeps the count.
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: changed").performClick()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").performClick()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: 45 pounds").assertDoesNotExist()
+        compose.onNodeWithContentDescription("8 - 10 x deadlift: did 9").assertIsSelected()
         shoot("log-range")
         // Another count replaces the first; felt easy stays one tap beside it.
         compose.onNodeWithContentDescription("8 - 10 x deadlift: did 10").performClick()

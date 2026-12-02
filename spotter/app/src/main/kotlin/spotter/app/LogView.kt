@@ -294,9 +294,9 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, open: Boolea
                         // On a row being changed it is that set's reps: the weight picked and
                         // what was said about it stay. Otherwise it was done at the sheet's weight.
                         if (log != null && !listed) onChange(log.copy(reps = reps))
-                        // Tapped again, the count as listed is taken back. Not with the rack
-                        // open: there it is the set's reps still.
-                        else if (listed && log?.reps == reps) { if (!open) onChange(null) }
+                        // Tapped again, the count as listed is taken back. With the rack open
+                        // it closes the rack and keeps the log, as the tick does.
+                        else if (listed && log?.reps == reps) { if (open) onOpen(false) else onChange(null) }
                         else if (bare) onChange(asListed!!.copy(reps = reps, hard = listed && log?.hard == true))
                         else onChange(asListed!!.copy(reps = reps, count = said(asListed), easy = listed && log?.easy == true))
                     }
