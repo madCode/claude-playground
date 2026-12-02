@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -229,7 +232,7 @@ fun HomeScreen(
                 Box(Modifier.weight(1f)) {
                     kept.SaveableStateProvider(tab.name) {
                         val scroll = rememberScrollState()
-                        Column(
+                        CompositionLocalProvider(LocalPageScroll provides scroll) { Column(
                             Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
@@ -311,7 +314,7 @@ fun HomeScreen(
                                     )
                                 }
                             }
-                        }
+                        } }
                     }
                 }
                 // Not over the keyboard: a field being typed in needs the room more.
@@ -342,6 +345,9 @@ fun HomeScreen(
 private fun Section(text: String) {
     Text(text, fontSize = 14.sp, color = palette.muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
 }
+
+/** The page's own scroll, for a screen in it that must hold a row still while one above it shrinks. */
+val LocalPageScroll = compositionLocalOf<ScrollState?> { null }
 
 /** How long a tab other than the first is come back to: past it, the app opens on the sheet. */
 internal const val TAB_KEPT_MS = 10 * 60 * 1000L

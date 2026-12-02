@@ -30,6 +30,16 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 - **Shipped:** a tick adds no line; what was logged shows in bold where the sheet's number
   was; a second tap takes the tick back, in place of "Clear"; "Felt easy" has its room kept;
   narrower pills, so the three share a line. One rack open at a time.
+- **Review caught:** with one rack at a time, a rack closing above the row just tapped
+  threw that row off the top of a short phone, and the next tap landed on another row: the
+  page now scrolls back by the rack's height. The tick tapped with its own rack open
+  deleted the row; it closes the rack and keeps the log. "Felt easy" said of a push-up
+  showed nowhere once closed. A sheet hint that wraps ("try 15 if set 1 felt easy") gave
+  its lines back on a tick; its room is kept.
+- **Left:** a second tap drops "felt easy" and the count with the tick, and on a saved class
+  removes the row on Save: it is what was asked for, and re-ticking is the way back. A
+  weight typed but not set is lost when another row is touched. A row that asks the count
+  grows by the question.
 - **Not built** (madCode): "All as listed".
 
 ## Sunday 29 November 2026

@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -86,6 +88,18 @@ fun LogView(today: Today.Showing, draft: LogDraft, onChange: (LogDraft) -> Unit)
         // One rack at a time: it closes itself when another row is ticked or opened (madCode,
         // 2026-12-02), and the row then says what was picked beside its name.
         var openRow by rememberSaveable { mutableStateOf<String?>(null) }
+        // A rack closing above the row just tapped would pull that row, and the thumb's next
+        // tap, up the screen by its height: the page is scrolled back by as much, so the row
+        // stays where it was tapped.
+        val page = LocalPageScroll.current
+        val heights = remember { mutableMapOf<String, Int>() }
+        var closing by remember { mutableStateOf<Pair<String, Int>?>(null) }
+        val order = today.sheet.rows.map { it.id }
+        fun leaveFor(row: String) {
+            val was = openRow?.takeIf { it != row } ?: return
+            closing = if (order.indexOf(was) < order.indexOf(row)) heights[was]?.let { was to it } else null
+            openRow = null
+        }
         var block: String? = null
         today.sheet.rows.forEach { row ->
             if (row.block != block) {
@@ -104,11 +118,21 @@ fun LogView(today: Today.Showing, draft: LogDraft, onChange: (LogDraft) -> Unit)
                 LogRowView(
                     row, today.sheet.glance(row), draft.rows[row.id],
                     open = openRow == row.id,
-                    onOpen = { openRow = if (it) row.id else null },
+                    // A row closes only its own rack here; another's goes through leaveFor.
+                    onOpen = { if (it) { leaveFor(row.id); openRow = row.id } else if (openRow == row.id) openRow = null },
+                    onHeight = { now ->
+                        closing?.let { (id, was) ->
+                            if (id == row.id) {
+                                closing = null
+                                if (now < was) page?.dispatchRawDelta((now - was).toFloat())
+                            }
+                        }
+                        heights[row.id] = now
+                    },
                     // Only a line added on this screen and not yet saved: a saved one is cleared.
                     onRemove = if (row.id in draft.added) ({ onChange(draft.removing(row.id)) }) else null,
                 ) {
-                    if (openRow != row.id) openRow = null
+                    leaveFor(row.id)
                     onChange(draft.with(row.id, it))
                 }
             }
@@ -209,7 +233,7 @@ private fun AddExercise(today: Today.Showing, draft: LogDraft, onChange: (LogDra
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, open: Boolean, onOpen: (Boolean) -> Unit, onRemove: (() -> Unit)?, onChange: (RowLog?) -> Unit) {
+private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, open: Boolean, onOpen: (Boolean) -> Unit, onHeight: (Int) -> Unit, onRemove: (() -> Unit)?, onChange: (RowLog?) -> Unit) {
     val counts = LogDraft.counts(row)
     // On a range, as listed at whichever of its counts was tapped.
     val asListed = LogDraft.asListed(row)?.let { listed -> log?.reps?.takeIf { counts?.contains(it) == true }?.let { listed.copy(reps = it) } ?: listed }
@@ -217,7 +241,8 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, open: Boolea
     // that it felt easy: the weight and the reps are the sheet's.
     // On a row with no weight the word beside the tick is "felt hard": there is nothing to raise.
     val bare = LogDraft.bare(row)
-    val plain = log?.copy(easy = false, hard = if (bare) false else log.hard)
+    // Not the other word: "felt easy" said of a push-up in its rack isn't the tick's to show.
+    val plain = log?.copy(easy = if (bare) log.easy else false, hard = if (bare) false else log.hard)
     // Where the count is the person's to say, theirs stands over the lift's usual number: a
     // row ticked again, or told "one" after the tick, is still as listed.
     val free = LogDraft.asks(row)
@@ -230,18 +255,27 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, open: Boolea
     // bottom. Not a rack that is open when the log is.
     var opened by remember { mutableStateOf(false) }
     val rack = remember { BringIntoViewRequester() }
-    LaunchedEffect(opened) { if (opened) { rack.bringIntoView(); opened = false } }
-    Surface(color = palette.card, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(rack)) {
+    // Two frames on: a rack closing above on the same tap has by then moved this row, and the
+    // page has been scrolled to hold it.
+    LaunchedEffect(opened) { if (opened) { withFrameNanos {}; withFrameNanos {}; rack.bringIntoView(); opened = false } }
+    Surface(color = palette.card, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(rack).onSizeChanged { onHeight(it.height) }) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(row.shown, fontSize = 17.sp, color = palette.ink, modifier = Modifier.weight(1f))
                 // Logged, the sheet's number gives way to what was held, in bold: the record of
                 // a row ticked as listed, which adds no line of its own and so keeps its height.
-                if (log == null) Text(glance, fontSize = 15.sp, color = palette.muted, textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 150.dp))
-                else Text(
-                    held(log), fontSize = 15.sp, color = palette.ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
-                    modifier = Modifier.widthIn(max = 150.dp).semantics { contentDescription = "${row.shown}, logged: ${held(log)}" },
-                )
+                // Over the sheet's own words, which keep their room: a hint that wraps to three
+                // lines mustn't give two of them back when the row is ticked.
+                Box(contentAlignment = Alignment.CenterEnd) {
+                    Text(
+                        glance, fontSize = 15.sp, color = palette.muted, textAlign = TextAlign.End,
+                        modifier = Modifier.widthIn(max = 150.dp).then(if (log == null) Modifier else Modifier.alpha(0f).clearAndSetSemantics {}),
+                    )
+                    if (log != null) Text(
+                        held(log), fontSize = 15.sp, color = palette.ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
+                        modifier = Modifier.widthIn(max = 150.dp).semantics { contentDescription = "${row.shown}, logged: ${held(log)}" },
+                    )
+                }
             }
             if (!LogDraft.loggable(row)) {
                 Text(if (row.reading is Reading.NotSure) "Not read, so not logged here" else "No weight to log", fontSize = 14.sp, color = palette.muted)
@@ -260,8 +294,9 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, open: Boolea
                         // On a row being changed it is that set's reps: the weight picked and
                         // what was said about it stay. Otherwise it was done at the sheet's weight.
                         if (log != null && !listed) onChange(log.copy(reps = reps))
-                        // Tapped again, the count as listed is taken back.
-                        else if (listed && log?.reps == reps) onChange(null)
+                        // Tapped again, the count as listed is taken back. Not with the rack
+                        // open: there it is the set's reps still.
+                        else if (listed && log?.reps == reps) { if (!open) onChange(null) }
                         else if (bare) onChange(asListed!!.copy(reps = reps, hard = listed && log?.hard == true))
                         else onChange(asListed!!.copy(reps = reps, count = said(asListed), easy = listed && log?.easy == true))
                     }
@@ -270,7 +305,10 @@ private fun LogRowView(row: SheetRow, glance: String, log: RowLog?, open: Boolea
                     Choice("✓ as listed", listed, "${row.shown}: done as listed") {
                         onOpen(false)
                         // A second tap takes the tick back: it is what "Clear" was on such a row.
-                        onChange(if (listed) null else if (bare) asListed else asListed.copy(count = said(asListed)))
+                        // With the rack open it says "as listed after all": the rack goes and
+                        // a row already as listed stays as it is.
+                        if (!listed) onChange(if (bare) asListed else asListed.copy(count = said(asListed)))
+                        else if (!open) onChange(null)
                     }
                 }
                 // Opens the rack, and closes it again. Nothing is logged until a weight is picked,
