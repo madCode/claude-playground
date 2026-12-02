@@ -1,5 +1,10 @@
 # Carry
 
+> **Retired in December 2026.** [Spotter](../spotter/) took over, and nothing more is planned
+> here. The code stays for reference. Three things in this folder are still in use, by Spotter:
+> the board feed (`tools/boards/`, run by `.github/workflows/carry-boards.yml`), the exercise
+> list and the board corpus (`brain-fixtures/`).
+
 The weights you carry into the room, and the numbers you bring back out.
 
 Phones aren't allowed in the Orange Theory studio, so a workout app you use

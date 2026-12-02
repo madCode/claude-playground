@@ -10,8 +10,8 @@ dumbbell, bench and bodyweight work). The phone can't go into the studio, so Spo
 them, from one glance beforehand, **which weight to grab for each exercise in today's class**,
 each row with its own warning. In the car afterwards it logs what was actually done, in under a minute.
 
-It replaces Carry (`../carry/`) only when it beats Carry on the scorecard (below). Until then
-both are installed side by side.
+It replaced Carry (`../carry/`) in December 2026, when madCode was logging only here. The
+scorecard (below) goes on grading its advice, class by class.
 
 ## Rules
 

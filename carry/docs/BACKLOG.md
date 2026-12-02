@@ -1,5 +1,8 @@
 # Backlog
 
+**Carry was retired in December 2026, in favour of [Spotter](../../spotter/).** Nothing below is
+planned; it is kept as the record of where the app stood.
+
 Where this is: [DEVLOG.md](DEVLOG.md) opens with a status block and the debug
 build link. How it works now: [DESIGN.md](DESIGN.md). What is specified but not
 built: [designs/](designs/). This file is what is next.
