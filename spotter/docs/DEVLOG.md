@@ -33,6 +33,10 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   bench in "bench tap" isn't a tweak. A front squat starts at 0.8 of the squat (nothing
   measured: the lighter guess) and lends its own back as a floor. "Stand" holds nothing, so
   the combo takes the other part's number.
+- **Review caught:** "shoulder press to stand", never done, took the step up the press had
+  earned: a weight lifted in no form. A new combo now takes no more than its part was last
+  lifted at, which also holds "deadlift to push-up" and the like a step lower than before.
+  A line naming the dumbbell ("dumbbell hammer curl to stand") still had no number.
 - **Yardstick:** 236 of 361 weighted rows with a number on the invented history, from 228.
   Every new number is at or under what was lifted.
 

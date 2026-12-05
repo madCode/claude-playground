@@ -251,7 +251,8 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
          * A combo's number: its own history first. Without it, the lightest of its weighted parts,
          * since one dumbbell goes through every part, but only when every weighted part has a
          * number of its own and all are held the same way (trap 2). A part with no number leaves
-         * the combo without one: a gap beats the heavier part's guess. A part that twinged holds
+         * the combo without one: a gap beats the heavier part's guess. No part lends more than
+         * it was last lifted at. A part that twinged holds
          * the combo at what twinged, with the warning.
          */
         private fun combo(reading: Reading.Known, target: IntRange?, log: List<Logged>, warnings: MutableList<String>, rules: Rules): Suggestion {
@@ -260,7 +261,9 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             // Logged in any wording, however it was held and judged or not, its "no number"
             // stands: the parts aren't a way round it.
             if (log.any { it.key == reading.key || (rules.shared && it.exercise.weightKey == reading.weightKey) }) return own
-            val weighted = reading.parts.filter { wantsWeight(it) }
+            // Standing up holds only what the other part does, also where the line's dumbbell
+            // is read onto it ("dumbbell hammer curl to stand").
+            val weighted = reading.parts.filter { wantsWeight(it) && it.movement.name != "stand" }
             if (weighted.map { it.implement }.toSet().size > 1) return Suggestion.NoNumber("new: its parts are held differently")
             val parts = weighted.map { part -> part to Progression.suggest(Reading.Known(listOf(part), emptySet()), target, log, rules) }
             val missing = parts.filter { it.second !is Suggestion.Weight }
@@ -268,7 +271,13 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
                 if (missing.size < parts.size) warnings += "no number for the ${missing.joinToString(" or ") { it.first.movement.name }} yet"
                 return own
             }
-            val (part, lightest) = parts.map { it.first to it.second as Suggestion.Weight }.minBy { it.second.load.lb }
+            // Never above what the part was last lifted at: a step up it has earned is its own
+            // to take first, not a combo's that has never been done (as an estimate never is).
+            val (part, lightest) = parts.map { (part, s) ->
+                s as Suggestion.Weight
+                val last = Progression.own(Reading.Known(listOf(part), emptySet()), log, rules).lastOrNull()?.load
+                part to if (last != null && s.load.lb > last.lb) s.copy(load = s.load.copy(lb = last.lb), test = null, oneMore = false) else s
+            }.minBy { it.second.load.lb }
             return Suggestion.Weight(
                 lightest.load,
                 Change.NEW,

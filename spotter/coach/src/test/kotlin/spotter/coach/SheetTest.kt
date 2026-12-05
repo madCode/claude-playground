@@ -76,8 +76,9 @@ class SheetTest {
         val twinged = Sheet.make(listOf("8 x deadlift to high pull"), log, identity).rows.single()
         assertEquals(Load(15, 2), (twinged.suggestion as Suggestion.Weight).load)
         assertEquals(listOf("it twinged last time at 2×15"), twinged.warnings)
+        // The deadlift felt easy at 30 and has earned 35: the combo, never done, stays at 30.
         val pushUp = Sheet.make(listOf("8 x deadlift to push-up"), log, identity).rows.single()
-        assertEquals(Load(35, 2), (pushUp.suggestion as Suggestion.Weight).load)
+        assertEquals(Load(30, 2), (pushUp.suggestion as Suggestion.Weight).load)
         assertTrue(pushUp.warnings.isEmpty())
     }
 
@@ -230,7 +231,15 @@ class SheetTest {
         val tapped = "8 x bench tap front squat"
         assertEquals(Load(25, 2), load(tapped, front))
         // The board's own line, a range: a number, converted to its reps as any other is.
-        assertTrue(row("6 - 10 x bench tap front squat, rest", front).suggestion is Suggestion.Weight)
+        assertEquals(Load(20, 2), load("6 - 10 x bench tap front squat, rest", front))
+        // The squat takes a front squat's weight as it stands, a floor.
+        assertEquals(Load(25, 2), load("8 x squat", front))
+        // With both logged, each tapped squat follows its own lift, not the other's.
+        val both = listOf(logged("8 x squat", 40, listOf(8, 8)), logged("8 x front squat", 20, listOf(8, 8)))
+        assertEquals(Load(40, 2), load("8 x bench tap squat", both))
+        assertEquals(Load(20, 2), load(tapped, both))
+        // "Bench tap squat" and "tap squat" are one history.
+        assertEquals(exercise("8 x tap squat").weightKey, exercise("8 x bench tap squat").weightKey)
         assertEquals(Load(25, 2), load("8 x front squat", listOf(logged("8 x bench tap front squat", 25, listOf(8, 8)))))
         assertEquals(Load(25, 2), load("8 x bench tap squat", squat))
         // From the plain squat, the lighter guess: 0.8 of 25, down to the rack.
@@ -242,7 +251,15 @@ class SheetTest {
         val toStand = row("8 x seated hammer curl to stand", curl)
         assertEquals(Load(12, 2), (toStand.suggestion as Suggestion.Weight).load)
         assertTrue(toStand.warnings.none { "stand" in it })
-        // The board's own line gets what the same range of the curl alone gets.
+        // The board's own line gets what the same range of the curl alone gets, and so does
+        // one that names the dumbbells.
+        assertEquals(Load(10, 2), load("6 - 10 x seated hammer curl to stand, rest", curl))
         assertEquals(load("6 - 10 x seated hammer curl, rest", curl), load("6 - 10 x seated hammer curl to stand, rest", curl))
+        assertEquals(Load(12, 2), load("8 x dumbbell seated hammer curl to stand", curl))
+        // A step up the press has earned is the press's to take first: the combo, never done,
+        // stays at what was lifted.
+        val press = listOf(logged("8 x seated shoulder press", 25, listOf(8, 8), easy = true))
+        assertEquals(Load(30, 2), load("8 x seated shoulder press", press))
+        assertEquals(Load(25, 2), load("8 x seated shoulder press to stand", press))
     }
 }
