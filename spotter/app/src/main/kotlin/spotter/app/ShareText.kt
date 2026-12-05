@@ -12,6 +12,10 @@ import spotter.coach.RowLog
  * board as posted, what Spotter read each line as, what the sheet said and why, the sessions
  * that number rests on, and what was logged. The numbers are the owner's own, so it goes where
  * they send it and nowhere else: Spotter only hands it to Android's share sheet.
+ *
+ * A board is anyone's typing, and so is the feed's name for a class. Every line written here
+ * goes through [line]: one plain line of bounded length, so nothing from outside can pass for
+ * a row of its own ("logged: …" after a line break), turn the text around, or run on.
  */
 object ShareText {
     /** How many past sessions of a lift are listed under its row: enough to see a trend. */
@@ -27,43 +31,57 @@ object ShareText {
     internal const val MAX_CHARS = 60_000
 
     fun of(version: String, today: Today.Showing, past: List<PastClass>): String = buildString {
-        appendLine("Spotter $version · ${today.title}")
-        today.notes.forEach { appendLine("! $it") }
+        line("", "Spotter $version · ${today.title}")
+        today.notes.forEach { line("! ", it) }
         appendLine()
-        appendLine("THE BOARD, AS POSTED")
-        today.board.forEach { appendLine(plain(it)) }
+        line("", "THE BOARD, AS POSTED")
+        today.board.forEach { line("", it) }
         appendLine()
-        appendLine("THE SHEET")
+        line("", "THE SHEET")
         var block: String? = null
         val onSheet = today.sheet.rows.mapNotNull { it.reading as? Reading.Known }
-        // The class's own log is what was logged, not a session its number rests on; another
-        // class of the same day may be one.
-        val earlier = past.filterNot { it.date == today.date && it.className == today.className }.filter { it.date <= today.date }
+        // Not this class's own log, which is "logged" below, nor anything after its day. What
+        // the phone logged for another class the same day is listed apart: the sheet counts
+        // it only if it was logged before this class began, which the log alone can't say here.
+        val earlier = past.filter { it.date < today.date || (it.date == today.date && it.className != today.className && !it.imported) }
         for (row in today.sheet.rows) {
             if (row.block != block) {
                 block = row.block
-                block?.let { appendLine("== $it") }
+                block?.let { line("== ", it) }
             }
-            appendLine(plain(row.shown))
+            line("", row.shown)
             // Also the board's words where the line wasn't read: "not sure: … (its words)".
-            appendLine("  read as: " + plain(row.readAs?.let { "$it [${row.understood}]" } ?: row.understood))
-            appendLine("  sheet: " + today.sheet.glance(row))
-            row.why.forEach { appendLine("  why: " + plain(it)) }
-            row.warnings.forEach { appendLine("  ! " + plain(it)) }
+            line("  read as: ", row.readAs?.let { "$it [${row.understood}]" } ?: row.understood)
+            line("  sheet: ", today.sheet.glance(row))
+            row.why.forEach { line("  why: ", it) }
+            row.warnings.forEach { line("  ! ", it) }
             (row.reading as? Reading.Known)?.let { known ->
                 Past.lift(known.key, earlier, onSheet).take(SESSIONS).forEach { session ->
-                    session.row.logged?.let { appendLine("  before: ${session.date} · ${plain(session.row.name)} · " + said(it)) }
+                    session.row.logged?.let {
+                        line(if (session.date == today.date) "  same day, another class: " else "  before: ", "${session.date} · ${session.row.name} · " + said(it))
+                    }
                 }
             }
-            appendLine("  logged: " + (today.logged[row.id]?.let { summary(RowLog.of(it)) } ?: "nothing"))
+            line("  logged: ", today.logged[row.id]?.let { summary(RowLog.of(it)) } ?: "nothing")
         }
-        today.strays.forEach { appendLine("logged, not on this board: ${plain(it.line)} · " + summary(RowLog.of(it))) }
-    }.trimEnd().let { if (it.length > MAX_CHARS) it.take(MAX_CHARS).trimEnd() + "\n(cut: this class ran too long to share whole)" else it }
+        today.strays.forEach { line("logged, not on this board: ", "${it.line} · " + summary(RowLog.of(it))) }
+    }.trimEnd().let { text ->
+        if (text.length <= MAX_CHARS) text
+        else text.take(MAX_CHARS).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it }.trimEnd() + "\n(cut: this class ran too long to share whole)"
+    }
 
-    // A board is anyone's typing: one line of plain text, so a line can't pass for a row of
-    // its own ("logged: …" on a new line), turn the text around, or run on without end.
+    private fun StringBuilder.line(lead: String, text: String) {
+        append(lead)
+        appendLine(plain(text))
+    }
+
+    // One line: no control or format character (a line break, a right-to-left override), and
+    // none of Unicode's own line and paragraph separators, which aren't either of those.
     private fun plain(text: String): String {
-        val clean = text.map { if (it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt()) ' ' else it }.joinToString("").trim()
+        val clean = text.map {
+            val type = Character.getType(it).toByte()
+            if (it.isISOControl() || type == Character.FORMAT || type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR) ' ' else it
+        }.joinToString("").trim()
         val cut = clean.take(MAX_LINE)
         return (if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut) + if (clean.length > MAX_LINE) "…" else ""
     }

@@ -109,14 +109,13 @@ private fun EarlierClass(earlier: Today.Showing, waiting: Boolean, onDiscard: ()
             ) { Text("Log it") }
         }
     } else {
-        // Logged, and its own sheet gone: this is where it can still be shared from.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onLog, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
-                Text("Change the log for ${earlier.title}")
-            }
-            if (onShare != null) Quiet("Share", "Share ${earlier.title} as text, with its numbers and what was logged", onShare)
+        OutlinedButton(onClick = onLog, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Change the log for ${earlier.title}")
         }
     }
+    // Its own sheet is gone: this is where it can still be shared from, logged or not (a
+    // board misread is worth sending before anything is saved).
+    if (onShare != null) Quiet("Share ${earlier.title}", "Share ${earlier.title} as text, with its numbers and what was logged", onShare)
 }
 
 @Composable

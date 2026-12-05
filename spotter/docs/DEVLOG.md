@@ -35,6 +35,11 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   and a refused share says so. A class of the same day that the number rests on was left
   out of "before". A class couldn't be shared once the next had taken the sheet: "Share" now
   sits beside "Change the log for …".
+- **Second look caught:** the cleaning was piece by piece and missed three ways in: the
+  feed's own name for a borrowed class, block headings, and Unicode's line and paragraph
+  separators. Every line of the text now goes through one cleaner. "Before" listed a later
+  class of the same day as though the number rested on it: same-day classes are now listed
+  apart and labelled. An earlier class not yet logged couldn't be shared.
 - **Also settled** (madCode): a session reading these to give feedback may read the private
   gym-data repository. The earlier "never from cycles" was to keep Spotter's build apart
   from Carry's structure, which no longer applies.
