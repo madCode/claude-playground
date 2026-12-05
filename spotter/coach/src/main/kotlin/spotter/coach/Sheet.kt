@@ -264,6 +264,8 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             // Standing up holds only what the other part does, also where the line's dumbbell
             // is read onto it ("dumbbell hammer curl to stand").
             val weighted = reading.parts.filter { wantsWeight(it) && it.movement.name != "stand" }
+            // Nothing left to hold a number ("dumbbell stand to stand").
+            if (weighted.isEmpty()) return own
             if (weighted.map { it.implement }.toSet().size > 1) return Suggestion.NoNumber("new: its parts are held differently")
             val parts = weighted.map { part -> part to Progression.suggest(Reading.Known(listOf(part), emptySet()), target, log, rules) }
             val missing = parts.filter { it.second !is Suggestion.Weight }
@@ -273,10 +275,18 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             }
             // Never above what the part was last lifted at: a step up it has earned is its own
             // to take first, not a combo's that has never been done (as an estimate never is).
+            // What it was last lifted at for fewer reps than these counts as what that is worth
+            // at these; and the number is a dumbbell's, as every number on the sheet is.
             val (part, lightest) = parts.map { (part, s) ->
                 s as Suggestion.Weight
-                val last = Progression.own(Reading.Known(listOf(part), emptySet()), log, rules).lastOrNull()?.load
-                part to if (last != null && s.load.lb > last.lb) s.copy(load = s.load.copy(lb = last.lb), test = null, oneMore = false) else s
+                val last = Progression.own(Reading.Known(listOf(part), emptySet()), log, rules).lastOrNull()
+                val cap = last?.let { row ->
+                    val did = row.target?.first ?: row.reps.minOrNull()
+                    val want = target?.last
+                    val lb = if (did != null && want != null && did < want) Progression.converted(row.load.lb, did, want) ?: row.load.lb else row.load.lb
+                    Rack.atMost(lb.toDouble()) ?: lb
+                }
+                part to if (cap != null && s.load.lb > cap) s.copy(load = s.load.copy(lb = cap)) else s
             }.minBy { it.second.load.lb }
             return Suggestion.Weight(
                 lightest.load,

@@ -37,6 +37,9 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   earned: a weight lifted in no form. A new combo now takes no more than its part was last
   lifted at, which also holds "deadlift to push-up" and the like a step lower than before.
   A line naming the dumbbell ("dumbbell hammer curl to stand") still had no number.
+- **Second look caught:** a line where standing up is the only part that could hold a
+  weight crashed the sheet; the cap let 35 lifted for six stand for eight; and it put a
+  weight off the rack on the sheet. All three fixed, with their cases in the test.
 - **Yardstick:** 236 of 361 weighted rows with a number on the invented history, from 228.
   Every new number is at or under what was lifted.
 

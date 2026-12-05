@@ -261,5 +261,15 @@ class SheetTest {
         val press = listOf(logged("8 x seated shoulder press", 25, listOf(8, 8), easy = true))
         assertEquals(Load(30, 2), load("8 x seated shoulder press", press))
         assertEquals(Load(25, 2), load("8 x seated shoulder press to stand", press))
+        // Nor what it was lifted at for fewer reps: 35 for six is worth 30 for eight.
+        val heavier = listOf(
+            logged("8 x deadlift", 30, listOf(8, 8, 8), easy = true),
+            Logged(LocalDate.of(2026, 3, 2), exercise("6 x deadlift"), Load(35, 2), 6..6, listOf(6, 6, 6)),
+        )
+        assertEquals(Load(30, 2), load("8 x deadlift to push-up", heavier))
+        // A weight off the rack is held to the dumbbell under it.
+        assertEquals(Load(25, 2), load("8 x deadlift to push-up", listOf(logged("8 x deadlift", 26, listOf(8, 8, 8), easy = true))))
+        // A line where standing up is all that could hold a weight has no number, and reads.
+        assertTrue(row("8 x bodyweight squat to dumbbell stand", emptyList()).suggestion !is Suggestion.Weight)
     }
 }
