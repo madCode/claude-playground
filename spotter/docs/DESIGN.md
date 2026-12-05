@@ -254,7 +254,11 @@ what is on the board, and nothing says so.
     their weight; a lateral, curtsy or cross-back lunge starts at 0.8 of theirs and lends them
     its own as it stands (a curtsy and a cross-back lunge are one move; a lateral lunge says
     nothing of them); a split squat
-    starts at 0.6 of the squat, and the squat takes nothing back. The nearest logged decides: the lift's
+    starts at 0.6 of the squat, and the squat takes nothing back; a "bench tap squat" or "bench
+    tap front squat" is the squat or front squat with a bench marking the depth, and they lend
+    each other their weight as it stands (the bench in the name costs nothing); a front squat
+    starts at 0.8 of the squat, held up at the shoulders as it is, and lends the squat its own
+    as a floor. The nearest logged decides: the lift's
     own wordings, then the same lift under another name, then one it only starts from.
   A tweak that makes the lift harder starts it lighter, by a factor rounded down to the rack
   (TRAINING.md, 11): standing on a bosu 0.8, lying on one for a press 0.9; a slow or

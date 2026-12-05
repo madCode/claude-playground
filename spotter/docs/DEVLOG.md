@@ -20,6 +20,22 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Saturday 5 December 2026
+
+### A bench tap squat is the squat, and a curl "to stand" is the curl
+- **Why:** madCode's sheet showed "new: go light" on "bench tap front squat" and on "seated
+  hammer curl to stand" (with "no number for the stand yet"), beside a seated hammer curl
+  that had its number. Both are the same exercise with a minor tweak.
+- **Cause:** the list files "tap squat" and "tap front squat" as movements of their own, so
+  nothing linked them to the squat; and "stand" was a part that wanted a weight, so a combo
+  ending in it waited for a number that standing up will never have.
+- **Shipped:** the tapped squats and their plain lifts lend each other their weight; the
+  bench in "bench tap" isn't a tweak. A front squat starts at 0.8 of the squat (nothing
+  measured: the lighter guess) and lends its own back as a floor. "Stand" holds nothing, so
+  the combo takes the other part's number.
+- **Yardstick:** 236 of 361 weighted rows with a number on the invented history, from 228.
+  Every new number is at or under what was lifted.
+
 ## Wednesday 2 December 2026
 
 ### Rows keep their place as they are ticked

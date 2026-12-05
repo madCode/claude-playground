@@ -216,4 +216,33 @@ class SheetTest {
         val row = Sheet.make(listOf("* 8 x squat &amp; press"), emptyList(), identity).rows.single()
         assertEquals("8 x squat & press", row.shown)
     }
+
+    // A bench tap squat is the squat, with the bench marking the depth: it starts at what the
+    // squat holds, each way, and the bench in its name costs it nothing. A front squat starts
+    // lighter than a squat, and a curl "to stand" is the curl, since standing up holds nothing
+    // of its own. An invented lifter; the lines are a board's own (5 December 2026).
+    @Test
+    fun aTappedSquatAndACurlToStandTakeTheLiftsNumber() {
+        fun row(line: String, log: List<Logged>) = Sheet.make(listOf(line), log, identity).rows.single()
+        fun load(line: String, log: List<Logged>) = (row(line, log).suggestion as? Suggestion.Weight)?.load
+        val front = listOf(logged("8 x front squat", 25, listOf(8, 8)))
+        val squat = listOf(logged("8 x squat", 25, listOf(8, 8)))
+        val tapped = "8 x bench tap front squat"
+        assertEquals(Load(25, 2), load(tapped, front))
+        // The board's own line, a range: a number, converted to its reps as any other is.
+        assertTrue(row("6 - 10 x bench tap front squat, rest", front).suggestion is Suggestion.Weight)
+        assertEquals(Load(25, 2), load("8 x front squat", listOf(logged("8 x bench tap front squat", 25, listOf(8, 8)))))
+        assertEquals(Load(25, 2), load("8 x bench tap squat", squat))
+        // From the plain squat, the lighter guess: 0.8 of 25, down to the rack.
+        assertEquals(Load(20, 2), load("8 x front squat", squat))
+        assertEquals(Load(20, 2), load(tapped, squat))
+        // Nothing upwards from nothing: with no squat logged it is still new.
+        assertTrue(row(tapped, emptyList()).suggestion is Suggestion.NoNumber)
+        val curl = listOf(logged("8 x seated hammer curl", 12, listOf(8, 8)))
+        val toStand = row("8 x seated hammer curl to stand", curl)
+        assertEquals(Load(12, 2), (toStand.suggestion as Suggestion.Weight).load)
+        assertTrue(toStand.warnings.none { "stand" in it })
+        // The board's own line gets what the same range of the curl alone gets.
+        assertEquals(load("6 - 10 x seated hammer curl, rest", curl), load("6 - 10 x seated hammer curl to stand, rest", curl))
+    }
 }
