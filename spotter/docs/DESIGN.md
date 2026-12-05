@@ -102,7 +102,9 @@ scorecard (below) goes on grading its advice, class by class.
     ladder) and its number. Warnings go first. A heading inside a block ("Back-to-back
     complex:") names part of that block. A combo with no history of its own takes the lightest
     of its weighted parts, but only when every one has a number of its own and all are held the
-    same way; otherwise it has none, and says which part is missing. A row wants no weight when
+    same way; otherwise it has none, and says which part is missing. No part lends more than it
+    was last lifted at: a step up it has earned is its own to take first. Standing up ("curl to
+    stand") holds only what the other part does. A row wants no weight when
     it says bodyweight or TRX; when it holds or pulses with nothing held; or when it is a
     movement done without one (push-up, plank, burpee, a walk in a band) and names nothing to
     hold. A band doesn't decide it: it pulls across the lift, and a banded row takes a weight
@@ -254,7 +256,11 @@ what is on the board, and nothing says so.
     their weight; a lateral, curtsy or cross-back lunge starts at 0.8 of theirs and lends them
     its own as it stands (a curtsy and a cross-back lunge are one move; a lateral lunge says
     nothing of them); a split squat
-    starts at 0.6 of the squat, and the squat takes nothing back. The nearest logged decides: the lift's
+    starts at 0.6 of the squat, and the squat takes nothing back; a "bench tap squat" or "bench
+    tap front squat" is the squat or front squat with a bench marking the depth, and they lend
+    each other their weight as it stands (the bench in the name costs nothing); a front squat
+    starts at 0.8 of the squat, held up at the shoulders as it is, and lends the squat its own
+    as a floor. The nearest logged decides: the lift's
     own wordings, then the same lift under another name, then one it only starts from.
   A tweak that makes the lift harder starts it lighter, by a factor rounded down to the rack
   (TRAINING.md, 11): standing on a bosu 0.8, lying on one for a press 0.9; a slow or

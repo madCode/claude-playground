@@ -76,8 +76,9 @@ class SheetTest {
         val twinged = Sheet.make(listOf("8 x deadlift to high pull"), log, identity).rows.single()
         assertEquals(Load(15, 2), (twinged.suggestion as Suggestion.Weight).load)
         assertEquals(listOf("it twinged last time at 2×15"), twinged.warnings)
+        // The deadlift felt easy at 30 and has earned 35: the combo, never done, stays at 30.
         val pushUp = Sheet.make(listOf("8 x deadlift to push-up"), log, identity).rows.single()
-        assertEquals(Load(35, 2), (pushUp.suggestion as Suggestion.Weight).load)
+        assertEquals(Load(30, 2), (pushUp.suggestion as Suggestion.Weight).load)
         assertTrue(pushUp.warnings.isEmpty())
     }
 
@@ -215,5 +216,60 @@ class SheetTest {
     fun aRowShowsAnAmpersandAsOne() {
         val row = Sheet.make(listOf("* 8 x squat &amp; press"), emptyList(), identity).rows.single()
         assertEquals("8 x squat & press", row.shown)
+    }
+
+    // A bench tap squat is the squat, with the bench marking the depth: it starts at what the
+    // squat holds, each way, and the bench in its name costs it nothing. A front squat starts
+    // lighter than a squat, and a curl "to stand" is the curl, since standing up holds nothing
+    // of its own. An invented lifter; the lines are a board's own (5 December 2026).
+    @Test
+    fun aTappedSquatAndACurlToStandTakeTheLiftsNumber() {
+        fun row(line: String, log: List<Logged>) = Sheet.make(listOf(line), log, identity).rows.single()
+        fun load(line: String, log: List<Logged>) = (row(line, log).suggestion as? Suggestion.Weight)?.load
+        val front = listOf(logged("8 x front squat", 25, listOf(8, 8)))
+        val squat = listOf(logged("8 x squat", 25, listOf(8, 8)))
+        val tapped = "8 x bench tap front squat"
+        assertEquals(Load(25, 2), load(tapped, front))
+        // The board's own line, a range: a number, converted to its reps as any other is.
+        assertEquals(Load(20, 2), load("6 - 10 x bench tap front squat, rest", front))
+        // The squat takes a front squat's weight as it stands, a floor.
+        assertEquals(Load(25, 2), load("8 x squat", front))
+        // With both logged, each tapped squat follows its own lift, not the other's.
+        val both = listOf(logged("8 x squat", 40, listOf(8, 8)), logged("8 x front squat", 20, listOf(8, 8)))
+        assertEquals(Load(40, 2), load("8 x bench tap squat", both))
+        assertEquals(Load(20, 2), load(tapped, both))
+        // "Bench tap squat" and "tap squat" are one history.
+        assertEquals(exercise("8 x tap squat").weightKey, exercise("8 x bench tap squat").weightKey)
+        assertEquals(Load(25, 2), load("8 x front squat", listOf(logged("8 x bench tap front squat", 25, listOf(8, 8)))))
+        assertEquals(Load(25, 2), load("8 x bench tap squat", squat))
+        // From the plain squat, the lighter guess: 0.8 of 25, down to the rack.
+        assertEquals(Load(20, 2), load("8 x front squat", squat))
+        assertEquals(Load(20, 2), load(tapped, squat))
+        // Nothing upwards from nothing: with no squat logged it is still new.
+        assertTrue(row(tapped, emptyList()).suggestion is Suggestion.NoNumber)
+        val curl = listOf(logged("8 x seated hammer curl", 12, listOf(8, 8)))
+        val toStand = row("8 x seated hammer curl to stand", curl)
+        assertEquals(Load(12, 2), (toStand.suggestion as Suggestion.Weight).load)
+        assertTrue(toStand.warnings.none { "stand" in it })
+        // The board's own line gets what the same range of the curl alone gets, and so does
+        // one that names the dumbbells.
+        assertEquals(Load(10, 2), load("6 - 10 x seated hammer curl to stand, rest", curl))
+        assertEquals(load("6 - 10 x seated hammer curl, rest", curl), load("6 - 10 x seated hammer curl to stand, rest", curl))
+        assertEquals(Load(12, 2), load("8 x dumbbell seated hammer curl to stand", curl))
+        // A step up the press has earned is the press's to take first: the combo, never done,
+        // stays at what was lifted.
+        val press = listOf(logged("8 x seated shoulder press", 25, listOf(8, 8), easy = true))
+        assertEquals(Load(30, 2), load("8 x seated shoulder press", press))
+        assertEquals(Load(25, 2), load("8 x seated shoulder press to stand", press))
+        // Nor what it was lifted at for fewer reps: 35 for six is worth 30 for eight.
+        val heavier = listOf(
+            logged("8 x deadlift", 30, listOf(8, 8, 8), easy = true),
+            Logged(LocalDate.of(2026, 3, 2), exercise("6 x deadlift"), Load(35, 2), 6..6, listOf(6, 6, 6)),
+        )
+        assertEquals(Load(30, 2), load("8 x deadlift to push-up", heavier))
+        // A weight off the rack is held to the dumbbell under it.
+        assertEquals(Load(25, 2), load("8 x deadlift to push-up", listOf(logged("8 x deadlift", 26, listOf(8, 8, 8), easy = true))))
+        // A line where standing up is all that could hold a weight has no number, and reads.
+        assertTrue(row("8 x bodyweight squat to dumbbell stand", emptyList()).suggestion !is Suggestion.Weight)
     }
 }

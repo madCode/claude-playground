@@ -60,8 +60,10 @@ internal object SharedWeight {
         // "Dumbbell" on a lift already done with dumbbells says nothing new.
         "implement" -> value == "dumbbell"
         // A bare "tricep extension" on these boards is the overhead one (madCode, 2026-11-24).
+        // The bench of a "bench tap squat" is the one tapped: the squat isn't done on it.
         "position" -> (value in setOf("floor", "bench") && movement.pattern in lying) ||
-            (value == "overhead" && movement.name == "tricep extension")
+            (value == "overhead" && movement.name == "tricep extension") ||
+            (value == "bench" && movement.name in Estimated.tapped)
         "legs" -> value in setOf("seated", "standing") && movement.pattern in upper && movement.name !in legDriven
         else -> false
     }
@@ -211,6 +213,11 @@ internal object Estimated {
     private val angled = setOf("lateral lunge", "curtsy lunge", "cross-back lunge")
     private val crossed = setOf("curtsy lunge", "cross-back lunge")
 
+    // A squat down to a bench and up again: the bench marks the depth, and the lift and what
+    // is held are the squat's. Filed under names of their own in the list.
+    internal val tapped = mapOf("tap squat" to "squat", "tap front squat" to "front squat")
+    private fun untapped(m: Movement) = tapped[m.name] ?: m.name
+
     /**
      * Movements filed apart that are one lift done another way, as madCode ruled on 2026-11-24:
      * what [mine] starts at against a logged [theirs], or null where they aren't linked. A step
@@ -225,6 +232,11 @@ internal object Estimated {
         mine.name in angled && theirs.name in lunges -> 0.8
         mine.name in crossed && theirs.name in crossed -> 1.0
         mine.name == "split squat" && theirs.name == "squat" -> 0.6
+        untapped(mine) == untapped(theirs) -> 1.0
+        // Held up at the shoulders, a front squat is limited by the arms before the legs:
+        // nothing measured, so the lighter guess. The other way its weight is a floor.
+        untapped(mine) == "front squat" && untapped(theirs) == "squat" -> UNMEASURED
+        untapped(mine) == "squat" && untapped(theirs) == "front squat" -> 1.0
         else -> null
     }
 
@@ -237,6 +249,7 @@ internal object Estimated {
     fun kinship(mine: Movement, theirs: Movement): Int = when {
         mine == theirs -> 0
         (mine.name in lunges && theirs.name in lunges) || (mine.name in crossed && theirs.name in crossed) -> 1
+        untapped(mine) == untapped(theirs) -> 1
         else -> 2
     }
 
