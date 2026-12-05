@@ -161,6 +161,7 @@ class MainActivity : ComponentActivity() {
                 waitingBuild = waiting.intValue.takeIf { it > BuildConfig.CI_BUILD && BuildConfig.CI_BUILD > 0 },
                 onInstall = ::install,
                 onCopyVersion = { copy(version) },
+                onShare = ::share,
                 today = today.value,
                 onAllowCalendar = ::allowCalendar,
                 onSaveLog = ::saveLog,
@@ -308,6 +309,11 @@ class MainActivity : ComponentActivity() {
         }
         UpdateWorker.installNow(this)
         Toast.makeText(this, "Downloading the update", Toast.LENGTH_SHORT).show()
+    }
+
+    // To any app that takes text: a chat, a note, an email. Spotter sends nothing itself.
+    private fun share(text: String) {
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
     }
 
     private fun copy(version: String) {
