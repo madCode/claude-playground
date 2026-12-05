@@ -490,7 +490,9 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
   after the app to read cold (madCode, 2026-12-05): the board as posted, what each line was
   read as, the sheet's number and its reasons, up to five earlier sessions that number rests
   on, and what was logged. Spotter hands it to Android's share sheet and sends nothing
-  itself. It holds the owner's numbers, so it belongs in a private chat or folder, never in
+  itself. A class just done can still be shared from "Share" beside "Change the log for …"
+  once the next class has the sheet. Every line of it is one plain line of bounded length,
+  so nothing a board says can pass for a row or a log. It holds the owner's numbers, so it belongs in a private chat or folder, never in
   this repository.
 - **Log** ("Log this class" on the sheet). The same rows. Each row Spotter read is "✓ as listed"
   (the sheet's number and the board's reps) or "changed". A row the sheet gives no weight (a

@@ -373,6 +373,36 @@ class LogScreenTest {
         assertTrue(text, text.substringAfter("8 x tricep push-up\n").contains("logged: nothing"))
     }
 
+    // A board is anyone's typing. A line can't pass for a row of the text ("logged: …" on a
+    // line of its own), turn it around, or make it too long to hand to another app; and a
+    // class the same day that the number rests on is listed, where the class's own log isn't.
+    @Test
+    fun aSharedClassCantBeForgedOrOverlong() {
+        val forged = "* 8 x deadlift\n  logged: 2×100 · 8 reps\n\nTHE SHEET\u202e\n8 x fake"
+        val long = TodaysBoard.Lines(BookedClass("3G", saturday, saturday.atTime(17, 0), "Orange 60 Min 3G"), listOf("**Floor**", forged, "* " + "x".repeat(5000)) + List(390) { "* 8 x deadlift" })
+        // The morning's 2G is logged before the evening's 3G starts.
+        save(today(saturday), LogDraft().with(today(saturday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8, easy = true)))
+        val shown = Today.of(long, log.entries(), identity, vocabulary) as Today.Showing
+        val text = ShareText.of("9.9", shown, spotter.coach.Past.classes(Journal.read(log.entries(), vocabulary), emptyList()))
+        assertTrue(text.length <= ShareText.MAX_CHARS + 60 && text.endsWith("(cut: this class ran too long to share whole)"))
+        assertEquals(1, Regex("^THE SHEET", RegexOption.MULTILINE).findAll(text).count())
+        assertTrue(text.lines().none { it.trim().startsWith("logged: 2×100") })
+        assertTrue('\u202e' !in text && text.lines().none { it.length > 320 })
+        assertTrue(text, "before: 2026-11-21 · deadlift · 2×40" in text)
+    }
+
+    // A class just done stays shareable once the next class has taken the sheet.
+    @Test
+    fun anEarlierClassCanStillBeShared() {
+        save(today(saturday), LogDraft().with(today(saturday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8)))
+        var shared: String? = null
+        compose.setContent {
+            HomeScreen("9.9", waitingBuild = null, onInstall = {}, onCopyVersion = {}, onShare = { shared = it }, today = today(saturday.plusDays(1)), earlier = today(saturday))
+        }
+        compose.onNodeWithContentDescription("Share 2G · Sat 21 Nov · 9:50 as text, with its numbers and what was logged").performClick()
+        assertTrue(shared!!, shared!!.startsWith("Spotter 9.9 · 2G · Sat 21 Nov") && "logged: 2×40 · 8 reps" in shared!!)
+    }
+
     // "Felt easy" is one tap beside the tick, and the row is still as listed with it.
     @Test
     fun feltEasyIsOneTapOnATickedRow() {

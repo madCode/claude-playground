@@ -78,14 +78,14 @@ fun TodayView(
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Only a class with something to log is worth the top of the screen.
-        earlier?.takeIf { it.sheet.rows.any(LogDraft::loggable) || it.strays.isNotEmpty() || it.logged.isNotEmpty() }?.let { EarlierClass(it, session.waiting(it), { session.discard(it) }) { start(it) } }
+        earlier?.takeIf { it.sheet.rows.any(LogDraft::loggable) || it.strays.isNotEmpty() || it.logged.isNotEmpty() }?.let { EarlierClass(it, session.waiting(it), { session.discard(it) }, onShare?.let { share -> { share(it) } }) { start(it) } }
         TodayBody(today, onAllowCalendar, onPast, hasPast, session, onShare) { start(it) }
     }
 }
 
 // First on the screen: the class just done matters more than the next one's sheet until it is logged.
 @Composable
-private fun EarlierClass(earlier: Today.Showing, waiting: Boolean, onDiscard: () -> Unit, onLog: () -> Unit) {
+private fun EarlierClass(earlier: Today.Showing, waiting: Boolean, onDiscard: () -> Unit, onShare: (() -> Unit)?, onLog: () -> Unit) {
     val logged = earlier.sheet.rows.count { it.id in earlier.logged } + earlier.strays.size
     if (waiting) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -109,8 +109,12 @@ private fun EarlierClass(earlier: Today.Showing, waiting: Boolean, onDiscard: ()
             ) { Text("Log it") }
         }
     } else {
-        OutlinedButton(onClick = onLog, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Change the log for ${earlier.title}")
+        // Logged, and its own sheet gone: this is where it can still be shared from.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onLog, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
+                Text("Change the log for ${earlier.title}")
+            }
+            if (onShare != null) Quiet("Share", "Share ${earlier.title} as text, with its numbers and what was logged", onShare)
         }
     }
 }

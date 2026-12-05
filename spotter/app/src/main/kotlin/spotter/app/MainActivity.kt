@@ -313,7 +313,13 @@ class MainActivity : ComponentActivity() {
 
     // To any app that takes text: a chat, a note, an email. Spotter sends nothing itself.
     private fun share(text: String) {
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+        // Android refuses what is too big to pass between apps, or has nothing to offer it to:
+        // said, not a crash. [ShareText] keeps the text well under the first.
+        try {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+        } catch (e: RuntimeException) {
+            Toast.makeText(this, "Couldn't share this class.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun copy(version: String) {
