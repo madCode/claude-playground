@@ -161,6 +161,7 @@ class MainActivity : ComponentActivity() {
                 waitingBuild = waiting.intValue.takeIf { it > BuildConfig.CI_BUILD && BuildConfig.CI_BUILD > 0 },
                 onInstall = ::install,
                 onCopyVersion = { copy(version) },
+                onShare = ::share,
                 today = today.value,
                 onAllowCalendar = ::allowCalendar,
                 onSaveLog = ::saveLog,
@@ -308,6 +309,17 @@ class MainActivity : ComponentActivity() {
         }
         UpdateWorker.installNow(this)
         Toast.makeText(this, "Downloading the update", Toast.LENGTH_SHORT).show()
+    }
+
+    // To any app that takes text: a chat, a note, an email. Spotter sends nothing itself.
+    private fun share(text: String) {
+        // Android refuses what is too big to pass between apps, or has nothing to offer it to:
+        // said, not a crash. [ShareText] keeps the text well under the first.
+        try {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+        } catch (e: RuntimeException) {
+            Toast.makeText(this, "Couldn't share this class.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun copy(version: String) {

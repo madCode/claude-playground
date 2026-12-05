@@ -63,6 +63,8 @@ fun TodayView(
     /** Opens the past sessions a row's number is read from; [hasPast] says whether there are any. */
     onPast: (Reading.Known) -> Unit = {},
     hasPast: (Reading.Known) -> Boolean = { false },
+    /** The class as text ([ShareText]), handed to whatever the person shares it with. */
+    onShare: ((Today.Showing) -> Unit)? = null,
 ) {
     val logging = session.showing(earlier, today)
     if (logging != null) {
@@ -76,14 +78,14 @@ fun TodayView(
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Only a class with something to log is worth the top of the screen.
-        earlier?.takeIf { it.sheet.rows.any(LogDraft::loggable) || it.strays.isNotEmpty() || it.logged.isNotEmpty() }?.let { EarlierClass(it, session.waiting(it), { session.discard(it) }) { start(it) } }
-        TodayBody(today, onAllowCalendar, onPast, hasPast, session) { start(it) }
+        earlier?.takeIf { it.sheet.rows.any(LogDraft::loggable) || it.strays.isNotEmpty() || it.logged.isNotEmpty() }?.let { EarlierClass(it, session.waiting(it), { session.discard(it) }, onShare?.let { share -> { share(it) } }) { start(it) } }
+        TodayBody(today, onAllowCalendar, onPast, hasPast, session, onShare) { start(it) }
     }
 }
 
 // First on the screen: the class just done matters more than the next one's sheet until it is logged.
 @Composable
-private fun EarlierClass(earlier: Today.Showing, waiting: Boolean, onDiscard: () -> Unit, onLog: () -> Unit) {
+private fun EarlierClass(earlier: Today.Showing, waiting: Boolean, onDiscard: () -> Unit, onShare: (() -> Unit)?, onLog: () -> Unit) {
     val logged = earlier.sheet.rows.count { it.id in earlier.logged } + earlier.strays.size
     if (waiting) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -111,10 +113,13 @@ private fun EarlierClass(earlier: Today.Showing, waiting: Boolean, onDiscard: ()
             Text("Change the log for ${earlier.title}")
         }
     }
+    // Its own sheet is gone: this is where it can still be shared from, logged or not (a
+    // board misread is worth sending before anything is saved).
+    if (onShare != null) Quiet("Share ${earlier.title}", "Share ${earlier.title} as text, with its numbers and what was logged", onShare)
 }
 
 @Composable
-private fun TodayBody(today: Today, onAllowCalendar: () -> Unit, onPast: (Reading.Known) -> Unit, hasPast: (Reading.Known) -> Boolean, session: LogSession, onLog: (Today.Showing) -> Unit) {
+private fun TodayBody(today: Today, onAllowCalendar: () -> Unit, onPast: (Reading.Known) -> Unit, hasPast: (Reading.Known) -> Boolean, session: LogSession, onShare: ((Today.Showing) -> Unit)?, onLog: (Today.Showing) -> Unit) {
     when (today) {
         // Each a heading: with no sheet it is the one landmark on the tab.
         Today.Loading -> Text("Reading today's board…", fontSize = 17.sp, color = palette.muted, modifier = Modifier.semantics { heading() })
@@ -131,7 +136,7 @@ private fun TodayBody(today: Today, onAllowCalendar: () -> Unit, onPast: (Readin
             ) { Text("Allow the calendar") }
         }
         is Today.Nothing -> Text(today.reason, fontSize = 17.sp, color = palette.ink, modifier = Modifier.semantics { heading() })
-        is Today.Showing -> SheetView(today, onPast, hasPast, session.waiting(today), { session.discard(today) }) { onLog(today) }
+        is Today.Showing -> SheetView(today, onPast, hasPast, session.waiting(today), { session.discard(today) }, onShare?.let { share -> { share(today) } }) { onLog(today) }
     }
 }
 
@@ -199,7 +204,7 @@ class LogSession(open: String? = null, kept: Map<String, Kept> = emptyMap()) {
 }
 
 @Composable
-private fun SheetView(today: Today.Showing, onPast: (Reading.Known) -> Unit, hasPast: (Reading.Known) -> Boolean, waiting: Boolean, onDiscard: () -> Unit, onLog: () -> Unit) {
+private fun SheetView(today: Today.Showing, onPast: (Reading.Known) -> Unit, hasPast: (Reading.Known) -> Boolean, waiting: Boolean, onDiscard: () -> Unit, onShare: (() -> Unit)?, onLog: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             today.title,
@@ -244,6 +249,9 @@ private fun SheetView(today: Today.Showing, onPast: (Reading.Known) -> Unit, has
                 if (waiting) Quiet("Discard", "Discard what was entered", onDiscard)
             }
         }
+        // Last, and quiet: the class as text, for whoever looks after the app. It carries the
+        // sheet's numbers and the log, which are the owner's, so the button says so.
+        if (onShare != null) Quiet("Share this class", "Share this class as text, with its numbers and what was logged", onShare)
     }
 }
 

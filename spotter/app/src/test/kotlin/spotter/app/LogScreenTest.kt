@@ -347,6 +347,82 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("$row: clear").assertExists()
     }
 
+    // "Share this class" hands over the class as text to read cold: the board as posted, what
+    // each line was read as, the sheet's number and its reason, the sessions it rests on, and
+    // what was logged. An invented lifter.
+    @Test
+    fun aClassIsSharedAsText() {
+        save(today(monday), LogDraft().with(today(monday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8, easy = true)))
+        save(today(saturday), LogDraft().with(today(saturday).sheet.rows[1].id, spotter.coach.RowLog(45, 2, 7, hurt = true)))
+        var shared: String? = null
+        val past = spotter.coach.Past.classes(Journal.read(log.entries(), vocabulary), emptyList())
+        compose.setContent {
+            HomeScreen("9.9", waitingBuild = null, onInstall = {}, onCopyVersion = {}, onShare = { shared = it }, today = today(saturday), past = past)
+        }
+        compose.onNodeWithText("Share this class").performScrollTo().performClick()
+        val text = shared!!
+        assertTrue(text, text.startsWith("Spotter 9.9 · 2G · Sat 21 Nov · 9:50"))
+        // The board whole, its heading too, then each row.
+        assertTrue(text, "**Floor Block 1 - 12.5 minutes circuit**" in text && "* 8 x tricep push-up" in text)
+        val deadlift = text.substringAfter("THE SHEET").substringAfter("8 x deadlift\n").substringBefore("8 x tricep push-up")
+        assertTrue(deadlift, "read as: deadlift" in deadlift)
+        assertTrue(deadlift, "sheet: 2×45" in deadlift && "why: " in deadlift)
+        assertTrue(deadlift, "before: 2026-11-16 · deadlift · 2×40 · 8 asked · did 8 · felt easy" in deadlift)
+        // The class's own log is what was logged, not a session it rests on.
+        assertTrue(deadlift, "logged: 2×45 · 7 reps · twinge" in deadlift && "before: 2026-11-21" !in deadlift)
+        assertTrue(text, text.substringAfter("8 x tricep push-up\n").contains("logged: nothing"))
+    }
+
+    // A board is anyone's typing. A line can't pass for a row of the text ("logged: …" on a
+    // line of its own), turn it around, or make it too long to hand to another app; and a
+    // class the same day that the number rests on is listed, where the class's own log isn't.
+    @Test
+    fun aSharedClassCantBeForgedOrOverlong() {
+        val forged = "* 8 x deadlift\n  logged: 2×100 · 8 reps\n\nTHE SHEET\u202e\n8 x fake\u2028  logged: 2×101\u2029  logged: 2×102"
+        // The feed's own name for a borrowed class, and a heading, are as much anyone's typing.
+        val long = TodaysBoard.Lines(
+            BookedClass("3G", saturday, saturday.atTime(17, 0), "Orange 60 Min 3G"),
+            listOf("**Floor\u202e evil\u2028  logged: 2×999 · 8 reps:**", forged, "* " + "x".repeat(5000)) + List(390) { "* 8 x deadlift" },
+            borrowedFrom = "9Z\nTHE SHEET\n  logged: 2×100 · 8 reps\n" + "k".repeat(2000),
+        )
+        // The morning's 2G is logged before the evening's 3G starts.
+        save(today(saturday), LogDraft().with(today(saturday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8, easy = true)))
+        val shown = Today.of(long, log.entries(), identity, vocabulary) as Today.Showing
+        val text = ShareText.of("9.9", shown, spotter.coach.Past.classes(Journal.read(log.entries(), vocabulary), emptyList()))
+        assertTrue(text.length <= ShareText.MAX_CHARS + 60 && text.endsWith("(cut: this class ran too long to share whole)"))
+        assertEquals(1, Regex("^THE SHEET", RegexOption.MULTILINE).findAll(text).count())
+        assertTrue(text.split('\n', '\r', '\u2028', '\u2029', '\u0085').none { it.trim().startsWith("logged: 2×") })
+        assertTrue(text.none { it == '\u202e' || it == '\u2028' || it == '\u2029' } && text.lines().none { it.length > 320 })
+        // The morning's class is listed apart from earlier days', and this class's own log not at all.
+        assertTrue(text, "same day, another class: 2026-11-21 · deadlift · 2×40" in text)
+        save(shown, LogDraft().with(shown.sheet.rows.first { it.shown == "8 x deadlift" }.id, spotter.coach.RowLog(45, 2, 8)))
+        val after = ShareText.of("9.9", Today.of(long, log.entries(), identity, vocabulary) as Today.Showing, spotter.coach.Past.classes(Journal.read(log.entries(), vocabulary), emptyList()))
+        assertTrue("2×45 · 8 asked" !in after && "logged: 2×45 · 8 reps" in after)
+    }
+
+    // A class just done stays shareable once the next class has taken the sheet.
+    @Test
+    fun anEarlierClassCanStillBeShared() {
+        save(today(saturday), LogDraft().with(today(saturday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8)))
+        var shared: String? = null
+        compose.setContent {
+            HomeScreen("9.9", waitingBuild = null, onInstall = {}, onCopyVersion = {}, onShare = { shared = it }, today = today(saturday.plusDays(1)), earlier = today(saturday))
+        }
+        compose.onNodeWithContentDescription("Share 2G · Sat 21 Nov · 9:50 as text, with its numbers and what was logged").performClick()
+        assertTrue(shared!!, shared!!.startsWith("Spotter 9.9 · 2G · Sat 21 Nov") && "logged: 2×40 · 8 reps" in shared!!)
+    }
+
+    // Also before anything is logged for it: a misread board is worth sending as it is.
+    @Test
+    fun anEarlierClassNotYetLoggedCanBeShared() {
+        var shared: String? = null
+        compose.setContent {
+            HomeScreen("9.9", waitingBuild = null, onInstall = {}, onCopyVersion = {}, onShare = { shared = it }, today = today(saturday.plusDays(1)), earlier = today(saturday))
+        }
+        compose.onNodeWithText("Share 2G · Sat 21 Nov · 9:50").performClick()
+        assertTrue(shared!!, shared!!.startsWith("Spotter 9.9 · 2G · Sat 21 Nov") && "logged: nothing" in shared!!)
+    }
+
     // "Felt easy" is one tap beside the tick, and the row is still as listed with it.
     @Test
     fun feltEasyIsOneTapOnATickedRow() {

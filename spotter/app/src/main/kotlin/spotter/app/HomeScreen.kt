@@ -156,6 +156,8 @@ fun HomeScreen(
     waitingBuild: Int?,
     onInstall: () -> Unit,
     onCopyVersion: () -> Unit,
+    /** Hands text to Android's share sheet. */
+    onShare: (String) -> Unit = {},
     today: Today = Today.Loading,
     onAllowCalendar: () -> Unit = {},
     onSaveLog: (Today.Showing, LogDraft) -> Unit = { _, _ -> },
@@ -267,6 +269,7 @@ fun HomeScreen(
                                         // Only a lift that has been done has a past to show.
                                         onPast = { known -> openClass = null; openLift = known.key; tab = Tab.HISTORY; decided = true },
                                         hasPast = { known -> Past.lift(known.key, past, listOf(known)).isNotEmpty() },
+                                        onShare = { shown -> onShare(ShareText.of(version, shown, past)) },
                                     )
                                 }
                                 Tab.HISTORY -> {

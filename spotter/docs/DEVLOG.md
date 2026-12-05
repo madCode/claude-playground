@@ -22,6 +22,30 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Saturday 5 December 2026
 
+### A class can be shared as text
+- **Why:** madCode: "we need some kind of better feedback loop", where whoever looks after
+  the app gets the full board, what was read, what was suggested, the history behind it and
+  what was logged. Until now that came as screenshots, one screen at a time.
+- **Shipped:** "Share this class" under the sheet: all of that as plain text, through
+  Android's share sheet. A "readings only" kind without numbers was started and dropped:
+  madCode sends it to a private chat, so one button is enough.
+- **Review caught:** a board line with a line break in it could pass for a row of the text
+  ("logged: …"), and one long enough could make the text too big for Android to hand over,
+  crashing the tap: every line is now one plain line of bounded length, the whole is capped,
+  and a refused share says so. A class of the same day that the number rests on was left
+  out of "before". A class couldn't be shared once the next had taken the sheet: "Share" now
+  sits beside "Change the log for …".
+- **Second look caught:** the cleaning was piece by piece and missed three ways in: the
+  feed's own name for a borrowed class, block headings, and Unicode's line and paragraph
+  separators. Every line of the text now goes through one cleaner. "Before" listed a later
+  class of the same day as though the number rested on it: same-day classes are now listed
+  apart and labelled. An earlier class not yet logged couldn't be shared.
+- **Also settled** (madCode): a session reading these to give feedback may read the private
+  gym-data repository. The earlier "never from cycles" was to keep Spotter's build apart
+  from Carry's structure, which no longer applies.
+- **Next:** the same text written to the backup folder at each save, so a synced folder can
+  carry it to a private repository with no taps and no token in the app.
+
 ### A bench tap squat is the squat, and a curl "to stand" is the curl
 - **Why:** madCode's sheet showed "new: go light" on "bench tap front squat" and on "seated
   hammer curl to stand" (with "no number for the stand yet"), beside a seated hammer curl

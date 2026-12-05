@@ -170,7 +170,11 @@ object Past {
     // The file is someone's typing, or anyone's: one line of plain text, of a sane length,
     // with nothing that turns the screen's text around and no half of a character at the cut.
     private fun plain(text: String): String {
-        val clean = text.map { if (it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt()) ' ' else it }.joinToString("")
+        // Unicode's own line and paragraph separators are neither control nor format characters.
+        val clean = text.map {
+            val type = Character.getType(it).toByte()
+            if (it.isISOControl() || type == Character.FORMAT || type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR) ' ' else it
+        }.joinToString("")
             .trim().replace(Regex(" +"), " ")
         val cut = clean.take(MAX_NAME)
         return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
