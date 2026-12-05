@@ -46,6 +46,8 @@ sealed interface Today {
          * was made from. Null when the line isn't an exercise line.
          */
         val read: (id: String, typed: String) -> SheetRow? = { _, _ -> null },
+        /** The board's lines as posted, headings and all, for sharing the class as text. */
+        val board: List<String> = emptyList(),
     ) : Today {
         /** With the draft's added lines as rows after the sheet's own, for the Log screen and its save. */
         fun with(added: Map<String, String>): Showing {
@@ -133,7 +135,7 @@ sealed interface Today {
                     .distinctBy { it.id }
                 val sheet = board.copy(rows = board.rows + added)
                 val logged = Logging.logged(sheet, entries, booked.date, name)
-                Showing(title, notes, sheet, booked.date, name, logged.byRow, logged.strays) { id, typed -> Sheet.added(id, typed, log, identity, rules) }
+                Showing(title, notes, sheet, booked.date, name, logged.byRow, logged.strays, { id, typed -> Sheet.added(id, typed, log, identity, rules) }, chosen.lines)
             }
         }
     }

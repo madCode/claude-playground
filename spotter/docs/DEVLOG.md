@@ -22,6 +22,16 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Saturday 5 December 2026
 
+### A class can be shared as text
+- **Why:** madCode: "we need some kind of better feedback loop", where whoever looks after
+  the app gets the full board, what was read, what was suggested, the history behind it and
+  what was logged. Until now that came as screenshots, one screen at a time.
+- **Shipped:** "Share this class" under the sheet: all of that as plain text, through
+  Android's share sheet. A "readings only" kind without numbers was started and dropped:
+  madCode sends it to a private chat, so one button is enough.
+- **Next:** the same text written to the backup folder at each save, so a synced folder can
+  carry it to a private repository with no taps and no token in the app.
+
 ### A bench tap squat is the squat, and a curl "to stand" is the curl
 - **Why:** madCode's sheet showed "new: go light" on "bench tap front squat" and on "seated
   hammer curl to stand" (with "no number for the stand yet"), beside a seated hammer curl

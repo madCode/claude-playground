@@ -111,6 +111,14 @@ A test checks the next row doesn't move at one screen width; only a phone shows 
 3. "Changed" on one row, pick a weight, then tick the next row: the rack closes and the
    first row shows the weight in bold.
 
+## Sharing a class
+
+A test reads the text; only a phone shows Android's share sheet.
+
+1. Under today's sheet, tap "Share this class": Android offers the apps that take text.
+2. Send it to a chat of your own. It starts with the version and the class, then the board,
+   then each row with what was read, the sheet's number, earlier sessions and what you logged.
+
 ## Leaving a log half done
 
 A test can press Back; only a phone shows what the gesture and the keyboard do.

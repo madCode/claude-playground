@@ -269,7 +269,7 @@ fun HomeScreen(
                                         // Only a lift that has been done has a past to show.
                                         onPast = { known -> openClass = null; openLift = known.key; tab = Tab.HISTORY; decided = true },
                                         hasPast = { known -> Past.lift(known.key, past, listOf(known)).isNotEmpty() },
-                                        onShare = { shown, numbers -> onShare(if (numbers) ShareText.numbers(version, shown) else ShareText.readings(version, shown)) },
+                                        onShare = { shown -> onShare(ShareText.of(version, shown, past)) },
                                     )
                                 }
                                 Tab.HISTORY -> {

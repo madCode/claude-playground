@@ -347,6 +347,32 @@ class LogScreenTest {
         compose.onNodeWithContentDescription("$row: clear").assertExists()
     }
 
+    // "Share this class" hands over the class as text to read cold: the board as posted, what
+    // each line was read as, the sheet's number and its reason, the sessions it rests on, and
+    // what was logged. An invented lifter.
+    @Test
+    fun aClassIsSharedAsText() {
+        save(today(monday), LogDraft().with(today(monday).sheet.rows[1].id, spotter.coach.RowLog(40, 2, 8, easy = true)))
+        save(today(saturday), LogDraft().with(today(saturday).sheet.rows[1].id, spotter.coach.RowLog(45, 2, 7, hurt = true)))
+        var shared: String? = null
+        val past = spotter.coach.Past.classes(Journal.read(log.entries(), vocabulary), emptyList())
+        compose.setContent {
+            HomeScreen("9.9", waitingBuild = null, onInstall = {}, onCopyVersion = {}, onShare = { shared = it }, today = today(saturday), past = past)
+        }
+        compose.onNodeWithText("Share this class").performScrollTo().performClick()
+        val text = shared!!
+        assertTrue(text, text.startsWith("Spotter 9.9 · 2G · Sat 21 Nov · 9:50"))
+        // The board whole, its heading too, then each row.
+        assertTrue(text, "**Floor Block 1 - 12.5 minutes circuit**" in text && "* 8 x tricep push-up" in text)
+        val deadlift = text.substringAfter("THE SHEET").substringAfter("8 x deadlift\n").substringBefore("8 x tricep push-up")
+        assertTrue(deadlift, "read as: deadlift" in deadlift)
+        assertTrue(deadlift, "sheet: 2×45" in deadlift && "why: " in deadlift)
+        assertTrue(deadlift, "before: 2026-11-16 · deadlift · 2×40 · 8 asked · did 8 · felt easy" in deadlift)
+        // The class's own log is what was logged, not a session it rests on.
+        assertTrue(deadlift, "logged: 2×45 · 7 reps · twinge" in deadlift && "before: 2026-11-21" !in deadlift)
+        assertTrue(text, text.substringAfter("8 x tricep push-up\n").contains("logged: nothing"))
+    }
+
     // "Felt easy" is one tap beside the tick, and the row is still as listed with it.
     @Test
     fun feltEasyIsOneTapOnATickedRow() {

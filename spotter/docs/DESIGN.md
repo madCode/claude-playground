@@ -486,6 +486,12 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
 - **The calendar** is asked for once, on first open. Refused, the sheet explains what is read
   (titles and times of entries from two days ago to tomorrow; the earlier days are for a class
   not yet logged) and offers the ask again, or Android's settings once Android stops asking.
+- **Share this class** (under the sheet, a plain word). The class as text, for whoever looks
+  after the app to read cold (madCode, 2026-12-05): the board as posted, what each line was
+  read as, the sheet's number and its reasons, up to five earlier sessions that number rests
+  on, and what was logged. Spotter hands it to Android's share sheet and sends nothing
+  itself. It holds the owner's numbers, so it belongs in a private chat or folder, never in
+  this repository.
 - **Log** ("Log this class" on the sheet). The same rows. Each row Spotter read is "✓ as listed"
   (the sheet's number and the board's reps) or "changed". A row the sheet gives no weight (a
   push-up, a plank) has the same two (madCode, 2026-11-27): ticked, it is done with nothing
