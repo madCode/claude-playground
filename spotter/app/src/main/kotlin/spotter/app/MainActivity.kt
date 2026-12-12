@@ -277,6 +277,12 @@ class MainActivity : ComponentActivity() {
             val fetched = withContext(Dispatchers.IO) { loader.load(LocalDateTime.now(), logged = logged) }
             if (fetched != null) today.value = Today.of(fetched, entries, identity, vocabulary, beside)
             if (fetched != null) loaded.intValue++
+            // A class already begun whose board the phone never kept: fetched now, after
+            // today's, so the wait is never between the person and the sheet.
+            if (earlier.value == null) {
+                earlier.value = withContext(Dispatchers.IO) { loader.earlier(LocalDateTime.now(), logged, fetch = true) }
+                    ?.let { Today.of(it, entries, identity, vocabulary, beside) as? Today.Showing }
+            }
             if (fetched != null) {
                 // The earlier reading mustn't land after this one and take today's board away.
                 fromKept.cancel()

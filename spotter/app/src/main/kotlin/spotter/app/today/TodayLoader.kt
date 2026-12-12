@@ -25,15 +25,21 @@ class TodayLoader(private val boards: Boards, private val events: (LocalDate) ->
 
     /**
      * The latest class already started, other than the one the sheet shows, with its own day's
-     * board as kept on the phone: still loggable after the sheet has moved on. Null when there is
-     * none in the last two days, or its board wasn't kept. Nothing goes over the network.
+     * board: still loggable after the sheet has moved on. Null when there is none in the last
+     * two days, or it has no board. With [fetch] false nothing goes over the network and the
+     * board is the one kept on the phone. With it true, a board that wasn't kept is fetched: one
+     * posted only after the class began (or read from the feed only then, as on 2026-12-12)
+     * was never on the phone while the class was the next one, and the class must still be
+     * loggable.
      */
-    fun earlier(now: LocalDateTime, logged: Set<Pair<LocalDate, String>> = emptySet()): TodaysBoard.Lines? {
+    fun earlier(now: LocalDateTime, logged: Set<Pair<LocalDate, String>> = emptySet(), fetch: Boolean = false): TodaysBoard.Lines? {
         val today = now.toLocalDate()
         val recent = events(today) ?: return null
         val past = events(today.minusDays(Booking.EARLIER_DAYS)) ?: return null
         val booked = Booking.earlier((past + recent).distinct(), now, Booking.next(recent, now, logged), logged) ?: return null
-        val board = boards.lastGood(booked.date)?.takeIf { it.date == booked.date } ?: return null
+        val board = boards.lastGood(booked.date)?.takeIf { it.date == booked.date }
+            ?: (if (fetch) (boards.fetch(booked.date) as? Fetched.Board)?.board else null)
+            ?: return null
         return TodaysBoard.choose(booked, board, null) as? TodaysBoard.Lines
     }
 }

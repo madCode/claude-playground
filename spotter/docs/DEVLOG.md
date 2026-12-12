@@ -20,6 +20,21 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Saturday 12 December 2026
+
+### A class already begun gets its board fetched, and the feed reads a board that never says "intel"
+- **Why:** on a themed day the board comments were titled for the theme and nothing said
+  "intel", so the feed had no board and Spotter said "no board posted yet" until after
+  madCode's class. Once the feed was fixed (#332), the app said "no class booked": a class
+  that has begun was only ever shown with a board already kept on the phone, and this one
+  never had been.
+- **Shipped (feed, #332):** a comment with three block headings written as headings, over a
+  list of lines, fills a class no "intel" comment claimed; another format's or another day's
+  board doesn't.
+- **Shipped (app):** a class begun in the last two days whose board wasn't kept has it
+  fetched, after today's sheet so nothing waits on it. If the day had looked quiet and the
+  app had gone to History, it comes back to Today for the class, unless something was tapped.
+
 ## Saturday 5 December 2026
 
 ### A class can be shared as text
