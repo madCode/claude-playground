@@ -48,19 +48,50 @@ class Classes(unittest.TestCase):
 
     def test_a_board_without_the_word_intel_is_told_by_its_shape(self):
         # The thread of 2026-12-12: titled for the day's theme, no "intel" anywhere.
-        standard = "# 12 Days of Fitness #12 - Most Buzz - The Pacer\n\n**Tread Block 1 - 8:45**\n* 1 min push\n**Row Block 1**\n* 200m row\n**Floor Block 1 - 9 minutes**\n* 8 x deadlift"
-        three = "#12 Days of Fitness #12 - The Pacer 3G\n\n**Tread Block 1 - 8:45 minutes Pacer Test**\n* run\n**Floor Block 1**\n* 8 x squat"
-        hybrid = "# Orange Hybrid 2G - Most Buzz\n\nTread is the same.\n**Floor Block 1 - 8.75**\n* 8 x row\n**Floor Block 2**\n* 8 x curl\n**Floor Block 3**\n* x"
-        strength = "**Strength 50 total body**\n\nBlock 1 12:00\n12 alt chest press\nBlock 2\n12 squat\nBlock 3\n12 row"
-        chat = "Floor block 1 was brutal today\nFloor block 2 was fine"
-        found = fb.classes([{"id": i, "body": b} for i, b in enumerate([chat, standard, strength, three, hybrid])])
-        self.assertEqual({"2G": 1, "3G": 3}, {k: v["comment"] for k, v in found.items()})
-        self.assertIn("* 8 x deadlift", found["2G"]["lines"])
+        blocks = ("**Tread Block 1 - 8.75 minutes Pacer Test Challenge**\n* Goal: go\n* Round 1 - 90 seconds\n"
+                  "**Row Block: 14:45 minutes**\n* 300m row\n* 30 high knees\n"
+                  "**Floor Block 1 - 8:45 minutes**\n* 8 x low row\n* 8 x front squat\n")
+        standard = "# 12 Days of Fitness #12 - Most Buzz - The Pacer\n\n[The Pacer](https://example.invalid)\n\n" + blocks
+        three = "#12 Days of Fitness #12 - The Pacer 3G\n\n" + blocks
+        hybrid = "# Orange Hybrid 2G - Most Buzz\n\nTread is the same.\n" + blocks
+        strength = "**Strength 50 total body**\n\n" + blocks
+        chat = "Loved it.\nTread block 1 I held 6.5\nTread block 2 pushed 7\nFloor block 1 used 25s\nRow block killed me"
+        found = fb.classes([{"id": i, "body": b} for i, b in enumerate([chat, strength, standard, three, hybrid])])
+        self.assertEqual({"2G": 2, "3G": 3}, {k: v["comment"] for k, v in found.items()})
+        self.assertIn("* 8 x front squat", found["2G"]["lines"])
         # A comment that says "intel" wins its class over one that is only shaped like a board.
         said = fb.classes([{"id": "shape", "body": standard}, {"id": "word", "body": "2G intel\n* 8 x lunge"}])
         self.assertEqual("word", said["2G"]["comment"])
-        # Two headings and no class named is not enough to be the standard class.
-        self.assertIsNone(fb.shaped_tag("**Tread Block 1**\n* run\n**Floor Block 1**\n* squat"))
+        self.assertEqual("2G", fb.shaped_tag(standard))
+
+    def test_talk_about_a_board_is_not_a_board(self):
+        blocks = ("**Tread Block 1 - 8:45**\n* a\n* b\n**Row Block 1**\n* c\n* d\n**Floor Block 1**\n* e\n* f\n")
+        self.assertEqual("3G", fb.shaped_tag("The Pacer 3G\n" + blocks))
+        for name, body in {
+            "prose that names the blocks": "Floor block 1 was brutal today\nFloor block 2 was fine\nRow block killed me\nTread block 1 too",
+            "prose naming a class": "I took the 3G today.\nFloor block 1 was brutal\nFloor block 2 was fine\nTread block 1 ok",
+            "a reply quoting headings": "Is the 3G different?\n> **Tread Block 1**\n> **Row Block 1**\n> **Floor Block 1**\n* a\n* b\n* c\n* d\n* e\n* f",
+            "two headings only": "**Tread Block 1**\n* a\n* b\n* c\n**Floor Block 1**\n* d\n* e\n* f",
+            "headings with no workout under them": "**Tread Block 1**\n**Row Block 1**\n**Floor Block 1**\nso hard",
+            "another day's": "Tomorrow's 2G (from UK):\n" + blocks,
+            "another day's, looking back": "Yesterday's workout was better:\n" + blocks,
+            "a hybrid": "# Orange Hybrid 2G\n" + blocks,
+            "strength, run together": "Strength50 today\n" + blocks,
+            "an orange 90": "Orange 90 today\n" + blocks,
+            "a tornado": "Tornado template\n" + blocks,
+            "a partner workout": "Partner workout\n" + blocks,
+        }.items():
+            self.assertIsNone(fb.shaped_tag(body), name)
+        # Some other "G" isn't a class: the board is still the standard one.
+        self.assertEqual("2G", fb.shaped_tag("On 4G LTE at the studio, took 5g creatine\n" + blocks))
+        # One comment is never two classes' board.
+        both = fb.classes([{"id": "x", "body": "2G is the same as yesterday's. 3G intel:\n" + blocks}])
+        self.assertEqual(["3G"], sorted(both))
+        # Thousands of blank or dash-only lines cost nothing.
+        import time
+        start = time.monotonic()
+        fb.shaped_tag("\n" * 10000 + "-\n" * 5000)
+        self.assertLess(time.monotonic() - start, 0.2)
 
     def test_a_tag_deep_in_a_comment_is_chatter(self):
         body = "x" * 250 + " my 2G intel was wrong"
