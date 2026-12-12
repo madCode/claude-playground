@@ -224,7 +224,7 @@ fun HomeScreen(
             var leftAt by rememberSaveable { mutableStateOf<Long?>(null) }
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) { leftAt = now() }
             LifecycleEventEffect(Lifecycle.Event.ON_START) {
-                if (leftAt?.let { now() - it > TAB_KEPT_MS } == true) { tab = startTab; decided = startTab != Tab.TODAY; staleLoad = loaded; openClass = null; openLift = null }
+                if (leftAt?.let { now() - it > TAB_KEPT_MS } == true) { tab = startTab; decided = startTab != Tab.TODAY; staleLoad = loaded; openClass = null; openLift = null; wentQuiet = false }
                 leftAt = null
             }
             val scope = rememberCoroutineScope()
@@ -274,7 +274,7 @@ fun HomeScreen(
                                         today, onAllowCalendar, session, earlier,
                                         onStartLog = { scope.launch { scroll.scrollTo(0) } },
                                         // Only a lift that has been done has a past to show.
-                                        onPast = { known -> openClass = null; openLift = known.key; tab = Tab.HISTORY; decided = true },
+                                        onPast = { known -> openClass = null; openLift = known.key; tab = Tab.HISTORY; decided = true; wentQuiet = false },
                                         hasPast = { known -> Past.lift(known.key, past, listOf(known)).isNotEmpty() },
                                         onShare = { shown -> onShare(ShareText.of(version, shown, past)) },
                                     )
@@ -305,7 +305,7 @@ fun HomeScreen(
                                         )
                                     }
                                     if (!looking) ProgressView(progress)
-                                    PastView(past, openClass, openLift, classesShown, onClass = { openClass = it; wentQuiet = false }, onLift = { openLift = it; wentQuiet = false }, onMore = { classesShown += CLASSES_SHOWN }, sheet = onSheet)
+                                    PastView(past, openClass, openLift, classesShown, onClass = { openClass = it; wentQuiet = false }, onLift = { openLift = it; wentQuiet = false }, onMore = { classesShown += CLASSES_SHOWN; wentQuiet = false }, sheet = onSheet)
                                 }
                                 Tab.SETTINGS -> {
                                     UnknownWordsView(unknownWords, wordAnswers, movements, lineReads, onAnswerWord, onUndoWord)

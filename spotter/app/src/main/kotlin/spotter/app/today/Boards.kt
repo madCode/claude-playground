@@ -31,13 +31,18 @@ class Boards(private val dir: File, private val get: (String) -> Download.Answer
         if (answer.code == HttpURLConnection.HTTP_NOT_FOUND) return Fetched.NotPosted
         val text = answer.text?.takeIf { answer.code == HttpURLConnection.HTTP_OK } ?: return Fetched.Unreachable
         val board = DayBoard.parse(text)?.takeIf { it.date == date } ?: return Fetched.Unreachable
-        dir.mkdirs()
-        val file = File(dir, "$date.json")
-        // Its own name, so two fetches at once never write one file.
-        val partial = File.createTempFile("$date.", ".part", dir)
-        partial.writeText(text)
-        if (!partial.renameTo(file)) partial.delete()
-        prune()
+        // A full disk mustn't cost the board that was just read: it shows, and isn't kept.
+        try {
+            dir.mkdirs()
+            val file = File(dir, "$date.json")
+            // Its own name, so two fetches at once never write one file.
+            val partial = File.createTempFile("$date.", ".part", dir)
+            partial.writeText(text)
+            if (!partial.renameTo(file)) partial.delete()
+            prune()
+        } catch (e: IOException) {
+            // Shown all the same.
+        }
         return Fetched.Board(board)
     }
 

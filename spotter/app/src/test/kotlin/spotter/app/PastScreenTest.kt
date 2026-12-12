@@ -241,6 +241,15 @@ class PastScreenTest {
         compose.onNodeWithText("Settings").assertIsSelected()
     }
 
+    @Test
+    fun aClassToLogFoundLateLeavesAClassBeingReadOpen() {
+        var earlier by mutableStateOf<Today.Showing?>(null)
+        compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = none, earlier = earlier, past = past) }
+        compose.onNodeWithText("Sat 21 Nov · 2G").performClick()
+        earlier = done().copy(logged = emptyMap(), strays = emptyList())
+        compose.onNodeWithText("History").assertIsSelected()
+    }
+
     // Once the app has opened somewhere it stays: a build found a moment later, or the screen
     // rebuilt while the board is read again, doesn't move it.
     @Test
