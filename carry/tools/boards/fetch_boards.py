@@ -65,6 +65,16 @@ COMMENT_LIMIT = 15
 DAILY_THREAD_RE = re.compile(r"(?i)\bdaily workout and general chat\b.*?\bfor\b", re.ASCII)
 THREAD_DATE_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\s*$", re.ASCII)
 INTEL_TAG_RE = re.compile(r"(\dG)\s+intel", re.IGNORECASE | re.ASCII)
+# A board's own headings: "**Tread Block 1 - 8:45 minutes ...**", "**Row Block: 14:45**",
+# "# Floor Block 2". Spaces and tabs only around them, so a run of blank lines costs nothing.
+BLOCK_HEADING_RE = re.compile(
+    r"(?im)^[ \t]*(?:\*\*|#{1,6})[ \t]*(?:tread(?:[ \t]*/[ \t]*row)?|row(?:er)?|floor)[ \t]+block\b"
+    r"(?:[ \t]*\d+)?[ \t]*(?:[-:][^\n]{0,80})?\**[ \t]*$", re.ASCII)
+BULLET_RE = re.compile(r"(?m)^[ \t]*[*-][ \t]+\S")
+CLASS_RE = re.compile(r"\b([23]G)\b", re.IGNORECASE | re.ASCII)
+# Classes with boards of their own, which aren't the 2G or 3G a member books.
+OTHER_FORMAT_RE = re.compile(r"hybrid|strength|\bs50\b|tread\s*50|lift\s*45|orange\s*90|tornado|partner", re.IGNORECASE | re.ASCII)
+OTHER_DAY_RE = re.compile(r"\b(?:tomorrow|yesterday)", re.IGNORECASE | re.ASCII)
 # Who posts the real daily thread. Anyone can post a copy titled the same, so
 # a thread from them, or one the moderators pinned, wins over the newest.
 TRUSTED_AUTHORS = {"AutoModerator"}
@@ -93,6 +103,27 @@ def intel_tag(body: str) -> str | None:
     return m.group(1).upper() if m else None
 
 
+def shaped_tag(body: str) -> str | None:
+    """The class of a board posted without the word "intel", told by its shape.
+
+    On a themed day the comment is titled for the theme ("12 Days of Fitness #12 ... The
+    Pacer 3G", 2026-12-12) and nothing says "intel". What makes it a board is three or more
+    block headings written as headings (bold or "#", the station, "Block", then nothing but
+    its number and a title) over a list of workout lines: talk about "floor block 1" is
+    neither. Its first 200 characters name the class, 2G or 3G; a board that names none is
+    the standard class, 2G. One that says it is another format (a hybrid, a strength class)
+    or another day's is no class at all: a wrong board is worse than none.
+    """
+    body = body or ""
+    head = body[:200]
+    if OTHER_FORMAT_RE.search(head) or OTHER_DAY_RE.search(head):
+        return None
+    if len(BLOCK_HEADING_RE.findall(body)) < 3 or len(BULLET_RE.findall(body)) < 6:
+        return None
+    named = CLASS_RE.search(head)
+    return named.group(1).upper() if named else "2G"
+
+
 def board_lines(body: str) -> list[str]:
     """The comment's lines short enough to be a workout line, as written."""
     # Newlines only: splitlines() also breaks on U+2028 and the like, which
@@ -104,10 +135,13 @@ def board_lines(body: str) -> list[str]:
 def classes(comments: list[dict]) -> dict[str, dict]:
     """Each class's first tagged comment in top order, as `reddit_fetch.get_wod_text` takes it."""
     out: dict[str, dict] = {}
-    for c in comments:
-        tag = intel_tag(c.get("body") or "")
-        if tag and tag not in out:
-            out[tag] = {"comment": c.get("id"), "lines": board_lines(c.get("body") or "")}
+    # A comment that says "intel" first; one only shaped like a board fills a class none
+    # claimed, and never a second class with a comment already taken for one.
+    for tag_of in (intel_tag, shaped_tag):
+        for c in comments:
+            tag = tag_of(c.get("body") or "")
+            if tag and tag not in out and all(c.get("id") != taken["comment"] for taken in out.values()):
+                out[tag] = {"comment": c.get("id"), "lines": board_lines(c.get("body") or "")}
     return out
 
 
