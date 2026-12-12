@@ -437,7 +437,7 @@ session file for the scorecard. It runs on a laptop with no phone, for grading i
   "Change the log".
   The latest class already started stays loggable for two days after the sheet has moved on:
   "… isn't logged yet · Log it" first on the screen, from that day's board as kept on the
-  phone, or "Change the log for …" once it has rows. The format is in the event title ("Orange 60 Min 2G").
+  phone, or "Change the log for …" once it has rows. A board the phone never kept (posted, or first read by the feed, only after the class began) is fetched once today's sheet is up. On a day that looked quiet and opened on History, the app comes back to Today for that class unless something was tapped. The format is in the event title ("Orange 60 Min 2G").
   Nobody picks the class by hand. When Spotter may not read the calendar, it says so rather
   than "no class booked".
 - **The exercise list:** Spotter's own, in the coach's resources (see "Reading a board line").

@@ -194,12 +194,19 @@ fun HomeScreen(
             var decided by rememberSaveable { mutableStateOf(startTab != Tab.TODAY) }
             // The reading that was on screen when the app was last left: it may be yesterday's.
             var staleLoad by rememberSaveable { mutableStateOf(-1) }
+            // On History only because the day looked quiet, with nothing tapped since.
+            var wentQuiet by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(today, toLog, waitingBuild, loaded, past.isEmpty()) {
                 // With nothing to look back at yet, wait: the history may still be being read.
                 if (!decided && today !is Today.Loading && loaded != staleLoad && !(quiet && past.isEmpty())) {
                     decided = true
-                    if (quiet) tab = Tab.HISTORY
+                    if (quiet) { tab = Tab.HISTORY; wentQuiet = true }
                 }
+            }
+            // A class to log can turn up a moment after that, its board fetched and not kept:
+            // the app comes back to it, unless the person has touched anything since.
+            LaunchedEffect(toLog) {
+                if (toLog && wentQuiet) { tab = Tab.TODAY; wentQuiet = false }
             }
             // What History shows: the list, a class, or a lift. Kept here, above the tabs, so
             // the sheet can open a lift there.
@@ -217,7 +224,7 @@ fun HomeScreen(
             var leftAt by rememberSaveable { mutableStateOf<Long?>(null) }
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) { leftAt = now() }
             LifecycleEventEffect(Lifecycle.Event.ON_START) {
-                if (leftAt?.let { now() - it > TAB_KEPT_MS } == true) { tab = startTab; decided = startTab != Tab.TODAY; staleLoad = loaded; openClass = null; openLift = null }
+                if (leftAt?.let { now() - it > TAB_KEPT_MS } == true) { tab = startTab; decided = startTab != Tab.TODAY; staleLoad = loaded; openClass = null; openLift = null; wentQuiet = false }
                 leftAt = null
             }
             val scope = rememberCoroutineScope()
@@ -267,7 +274,7 @@ fun HomeScreen(
                                         today, onAllowCalendar, session, earlier,
                                         onStartLog = { scope.launch { scroll.scrollTo(0) } },
                                         // Only a lift that has been done has a past to show.
-                                        onPast = { known -> openClass = null; openLift = known.key; tab = Tab.HISTORY; decided = true },
+                                        onPast = { known -> openClass = null; openLift = known.key; tab = Tab.HISTORY; decided = true; wentQuiet = false },
                                         hasPast = { known -> Past.lift(known.key, past, listOf(known)).isNotEmpty() },
                                         onShare = { shown -> onShare(ShareText.of(version, shown, past)) },
                                     )
@@ -298,7 +305,7 @@ fun HomeScreen(
                                         )
                                     }
                                     if (!looking) ProgressView(progress)
-                                    PastView(past, openClass, openLift, classesShown, onClass = { openClass = it }, onLift = { openLift = it }, onMore = { classesShown += CLASSES_SHOWN }, sheet = onSheet)
+                                    PastView(past, openClass, openLift, classesShown, onClass = { openClass = it; wentQuiet = false }, onLift = { openLift = it; wentQuiet = false }, onMore = { classesShown += CLASSES_SHOWN; wentQuiet = false }, sheet = onSheet)
                                 }
                                 Tab.SETTINGS -> {
                                     UnknownWordsView(unknownWords, wordAnswers, movements, lineReads, onAnswerWord, onUndoWord)
@@ -336,7 +343,7 @@ fun HomeScreen(
                             onClose = session::close,
                         )
                     }
-                    Tabs(tab) { tab = it; decided = true }
+                    Tabs(tab) { tab = it; decided = true; wentQuiet = false }
                 }
             }
         }

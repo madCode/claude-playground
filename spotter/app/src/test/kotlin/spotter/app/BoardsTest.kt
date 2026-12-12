@@ -160,9 +160,19 @@ class BoardsTest {
         // Two days on, it comes from the calendar's earlier days, and then no longer.
         assertEquals(tomorrow, loader.earlier(day.plusDays(2).atTime(9, 0))!!.booked.date)
         assertNull(loader.earlier(day.plusDays(4).atTime(9, 0)))
-        // A class whose board wasn't kept can't be logged against one.
+        // A class whose board wasn't kept, and can't be fetched, can't be logged against one.
         val empty = kotlin.io.path.createTempDirectory("none").toFile()
         assertNull(TodayLoader(Boards(empty) { throw IOException("offline") }) { events }.earlier(day.atTime(14, 0)))
+        assertNull(TodayLoader(Boards(empty) { throw IOException("offline") }) { events }.earlier(day.atTime(14, 0), fetch = true))
+        // The board reached the feed only after the class began, so the phone never kept it
+        // (2026-12-12): asked to, the loader fetches it, and it is kept from then on.
+        var asked = 0
+        val late = TodayLoader(Boards(empty) { url -> asked++; ok(file(LocalDate.parse(url.substringAfterLast('/').removeSuffix(".json")))) }) { events }
+        assertNull(late.earlier(day.atTime(14, 0)))
+        assertEquals(0, asked)
+        assertEquals(listOf("* 8 x deadlift"), late.earlier(day.atTime(14, 0), fetch = true)!!.lines)
+        assertEquals(day, late.earlier(day.atTime(14, 0))!!.booked.date)
+        assertEquals(1, asked)
         empty.deleteRecursively()
     }
 }

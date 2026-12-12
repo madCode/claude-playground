@@ -219,6 +219,37 @@ class PastScreenTest {
         compose.onNodeWithText("History").assertIsSelected()
     }
 
+    // A class still to log can turn up a moment after the quiet day sent the app to History,
+    // its board fetched because the phone never kept it: the app comes back to Today for it.
+    // Not once something was tapped: the screen doesn't move under someone reading it.
+    @Test
+    fun aClassToLogFoundLateBringsTheAppBackToToday() {
+        var earlier by mutableStateOf<Today.Showing?>(null)
+        compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = none, earlier = earlier, past = past) }
+        compose.onNodeWithText("History").assertIsSelected()
+        earlier = done().copy(logged = emptyMap(), strays = emptyList())
+        compose.onNodeWithText("Today").assertIsSelected()
+        compose.onNodeWithText("2G · Sat 21 Nov · 9:50 isn't logged yet.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aClassToLogFoundLateLeavesATabThatWasPicked() {
+        var earlier by mutableStateOf<Today.Showing?>(null)
+        compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = none, earlier = earlier, past = past) }
+        compose.onNodeWithText("Settings").performClick()
+        earlier = done().copy(logged = emptyMap(), strays = emptyList())
+        compose.onNodeWithText("Settings").assertIsSelected()
+    }
+
+    @Test
+    fun aClassToLogFoundLateLeavesAClassBeingReadOpen() {
+        var earlier by mutableStateOf<Today.Showing?>(null)
+        compose.setContent { HomeScreen("v", waitingBuild = null, onInstall = {}, onCopyVersion = {}, today = none, earlier = earlier, past = past) }
+        compose.onNodeWithText("Sat 21 Nov · 2G").performClick()
+        earlier = done().copy(logged = emptyMap(), strays = emptyList())
+        compose.onNodeWithText("History").assertIsSelected()
+    }
+
     // Once the app has opened somewhere it stays: a build found a moment later, or the screen
     // rebuilt while the board is read again, doesn't move it.
     @Test
