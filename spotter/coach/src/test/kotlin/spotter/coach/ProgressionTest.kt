@@ -839,20 +839,25 @@ class ProgressionTest {
 
     // A range is weighed at its middle (madCode, 2026-12-21): "6 - 10" is eight. At its top,
     // a weight done for six was converted to what could be done for ten, and every range row
-    // came out light. A weight logged on a range row stands for its middle the same way.
+    // came out light.
     @Test
     fun aRangeIsWeighedAtItsMiddle() {
-        val eights = listOf(logged(1, 30, listOf(8, 8)))
         // Eight asked, then "6 - 10": the same reps, so the same dumbbell, not a lighter one.
+        val eights = listOf(logged(1, 30, listOf(8, 8)))
         assertEquals(Load(30, 2), weight(eights, target = 6..10).load)
-        // "8 - 10" is nine, a little lighter than eight; "10 - 12" is eleven, lighter again.
-        assertEquals(Load(25, 2), weight(eights, target = 8..10).load)
-        assertEquals(Load(25, 2), weight(eights, target = 10..12).load)
-        // Logged on a range, six done of "6 - 10" at 30: it is the range's own history, held.
-        val ranged = listOf(logged(1, 30, listOf(6), target = 6..10))
-        assertEquals(Load(30, 2), weight(ranged, target = 6..10).load)
-        // And for a plain eight next, it stands as it is: the reps done were fewer, not more.
-        assertEquals(Load(30, 2), weight(ranged, target = 8..8).load)
+        // Six done of "6 - 10" at 30: on that range again it is the row's own history, held.
+        val low = listOf(logged(1, 30, listOf(6, 6), target = 6..10))
+        assertEquals(Load(30, 2), weight(low, target = 6..10).load)
+        // And for a plain eight, or another range with that middle, it stands too: the range is
+        // its middle. A whole dumbbell less was further from what was then lifted.
+        assertEquals(Load(30, 2), weight(low, target = 8..8).load)
+        assertEquals(Load(30, 2), weight(low, target = 7..9).load)
+        // For ten it is converted, from the six that were done.
+        assertEquals(Load(25, 2), weight(low, target = 10..10).load)
+        // A twinge is the exception: at six of "6 - 10" it caps a plain eight under it.
+        val sore = listOf(logged(1, 30, listOf(6, 6), target = 6..10, hurt = true))
+        assertEquals(Load(25, 2), weight(sore, target = 8..8).load)
+        assertEquals(Load(30, 2), weight(sore, target = 6..10).load)
         // A session is still clean only at the range's top: in range, it holds and doesn't go up.
         val top = listOf(logged(1, 30, listOf(10, 10), target = 6..10), logged(2, 30, listOf(10, 10), target = 6..10))
         assertEquals(Load(35, 2), weight(top, target = 6..10).load)

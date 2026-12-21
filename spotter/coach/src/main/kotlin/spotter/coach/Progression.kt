@@ -224,6 +224,11 @@ object Progression {
         // while the latest session bears it out: a set missed since, at any reps, puts the
         // latest session in charge (trap 4), and so does a latest weight lighter than this one
         // predicts for its reps, which is how a number from long ago would come back too heavy.
+        // A range stands for its middle, also when its sets were done under it: six of
+        // "6 - 10" at 30 is 30 for a plain eight too. By the sums that is a few percent heavy,
+        // but the rack's steps are far wider, and converting cost a whole dumbbell where the
+        // same weight was then lifted (madCode's ruling, 2026-12-21, and the replay).
+        fun atTheseReps(s: Logged): Boolean = s.anchor == to
         val latest = sound.lastOrNull()
         val sameReps = sound.lastOrNull { it.anchor == to }
         val since = sound.dropWhile { it !== sameReps }.drop(1)
@@ -266,7 +271,7 @@ object Progression {
                 // Only promised where it is true: at these reps, with a step to take that isn't a
                 // big jump, and nothing logged since (a twinge after it breaks the run).
                 val up = Rack.up(held)
-                reasons += if (basis.anchor == to && up != null && up <= held * BIG_JUMP && basis === own.last()) {
+                reasons += if (atTheseReps(basis) && up != null && up <= held * BIG_JUMP && basis === own.last()) {
                     oneMore = true
                     "clean at ${basis.load.label} once: up after one more clean session, or one that felt easy"
                 } else {
@@ -300,7 +305,7 @@ object Progression {
             test = null
             val weeks = java.time.temporal.ChronoUnit.WEEKS.between(lastDone, rules.today)
             reasons.clear()
-            reasons += if (basis.anchor == to) "clean at ${basis.load.label}, but it's $weeks weeks since you did this: same again first"
+            reasons += if (atTheseReps(basis)) "clean at ${basis.load.label}, but it's $weeks weeks since you did this: same again first"
             else "done at ${basis.load.label}, $weeks weeks ago"
         }
 
@@ -314,7 +319,7 @@ object Progression {
         // it starts from the weight held, or the step down after a miss.
         // After a miss the step down is expected to reach what was asked, so it converts from that.
         val from = if (basis.outcome == Outcome.MISS) basis.anchor else basis.repsDone ?: basis.anchor
-        if (basis.anchor != to) {
+        if (!atTheseReps(basis)) {
             // A step up earned at other reps isn't taken, but it isn't lost either: what that
             // dumbbell converts to is offered, to try if the first set feels easy (madCode,
             // 2026-11-23). A big jump is such a step too: its "try" was for those reps.
@@ -356,7 +361,9 @@ object Progression {
                 hurt.load.lb
             }
             // What twinged at 8 reps is too much for 12: the cap converts down, never up.
-            val hurtReps = hurt.anchor
+            // A twinge is the exception to a range standing for its middle: what twinged at six
+            // of "6 - 10" is too much for a plain eight, though it holds on its own range.
+            val hurtReps = if (hurt.target == target) hurt.anchor else hurt.repsDone ?: hurt.anchor
             if (hurtReps != null && to != null && to > hurtReps && hurtReps in epleyReps && to in epleyReps) {
                 cap = convert(cap, hurtReps, to) ?: return Suggestion.NoNumber("it hurt at the lightest dumbbell: no number")
             }
