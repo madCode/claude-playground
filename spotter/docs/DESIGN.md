@@ -119,6 +119,9 @@ scorecard (below) goes on grading its advice, class by class.
     (`Journal`), what a save of the Log screen writes (`Logging`), the export's files
     (`Export`), reading another app's history (`HistoryImport`) and replaying one for grading
     (`Replay`).
+  A range is weighed at its middle, rounded down ("6 - 10" is eight; madCode, 2026-12-21): that is the
+  rep count its weight is converted to and from, and the count its history is kept under. Whether a
+  session was clean is still judged at the range's top.
 - **`app/`** (Android, Compose). Fetches the board, reads the calendar, stores the log, shows
   the screens, runs the export, keeps an imported history. Package `com.app.spotter`, so it installs beside Carry.
 

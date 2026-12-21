@@ -230,8 +230,8 @@ class SheetTest {
         val squat = listOf(logged("8 x squat", 25, listOf(8, 8)))
         val tapped = "8 x bench tap front squat"
         assertEquals(Load(25, 2), load(tapped, front))
-        // The board's own line, a range: a number, converted to its reps as any other is.
-        assertEquals(Load(20, 2), load("6 - 10 x bench tap front squat, rest", front))
+        // The board's own line, a range: weighed at its middle, eight, so the weight stands.
+        assertEquals(Load(25, 2), load("6 - 10 x bench tap front squat, rest", front))
         // The squat takes a front squat's weight as it stands, a floor.
         assertEquals(Load(25, 2), load("8 x squat", front))
         // With both logged, each tapped squat follows its own lift, not the other's.
@@ -253,7 +253,7 @@ class SheetTest {
         assertTrue(toStand.warnings.none { "stand" in it })
         // The board's own line gets what the same range of the curl alone gets, and so does
         // one that names the dumbbells.
-        assertEquals(Load(10, 2), load("6 - 10 x seated hammer curl to stand, rest", curl))
+        assertEquals(Load(12, 2), load("6 - 10 x seated hammer curl to stand, rest", curl))
         assertEquals(load("6 - 10 x seated hammer curl, rest", curl), load("6 - 10 x seated hammer curl to stand, rest", curl))
         assertEquals(Load(12, 2), load("8 x dumbbell seated hammer curl to stand", curl))
         // A step up the press has earned is the press's to take first: the combo, never done,

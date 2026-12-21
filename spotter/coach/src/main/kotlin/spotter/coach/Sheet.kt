@@ -282,8 +282,9 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
                 val last = Progression.own(Reading.Known(listOf(part), emptySet()), log, rules).lastOrNull()
                 val cap = last?.let { row ->
                     val did = row.target?.first ?: row.reps.minOrNull()
-                    val want = target?.last
-                    val lb = if (did != null && want != null && did < want) Progression.converted(row.load.lb, did, want) ?: row.load.lb else row.load.lb
+                    val want = target?.aim
+                    // On the same range it is the part's own history, and stands.
+                    val lb = if (row.target != target && did != null && want != null && did < want) Progression.converted(row.load.lb, did, want) ?: row.load.lb else row.load.lb
                     Rack.atMost(lb.toDouble()) ?: lb
                 }
                 part to if (cap != null && s.load.lb > cap) s.copy(load = s.load.copy(lb = cap)) else s

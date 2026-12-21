@@ -36,7 +36,10 @@ data class Logged(
     val key: String get() = exercise.key
 
     /** Reps a side asked of the first set, for converting between rep counts; null when timed. */
-    val firstTarget: Int? get() = ladder?.first() ?: target?.last
+    val firstTarget: Int? get() = ladder?.first() ?: target?.aim
+
+    /** The reps to say a weight was "for" on the Progress card: a range's top, which a clean session reached. */
+    val saidFor: Int? get() = if (ladder != null) anchor else target?.last
 
     /**
      * The reps the logged weight stands for, when telling one rep count's history from another's:
@@ -90,6 +93,14 @@ data class Logged(
 }
 
 enum class Outcome { CLEAN, IN_RANGE, NEAR_MISS, MISS, HURT }
+
+/**
+ * The reps a range is weighed at: its middle, rounded down ("6 - 10" is 8), as madCode ruled on
+ * 2026-12-21. The top made every range row light, since a weight was converted to what could
+ * be done for ten while the sets were done for six; the bottom would run heavy the other way.
+ * A single count is itself. Whether a session was clean is still judged at the range's top.
+ */
+internal val IntRange.aim: Int get() = (first + last) / 2
 
 /** Against the logged session the number rests on. */
 /** [EST]: never logged in these words, estimated from a version of the lift that was. */
@@ -206,13 +217,18 @@ object Progression {
         // madCode: a twinge holds the weight and notes it. With nothing but twinges logged, the
         // latest one is the basis, and the cap below holds it there or a step under.
         val sound = own.filter { it.outcome != Outcome.HURT }
-        val to = target?.last
+        val to = target?.aim
         // Each rep count keeps its own history (TRAINING.md, 5): the last time these reps were
         // asked is a better basis than a conversion from other reps, which is rounded down each
         // time and would walk the number down on a board that alternates 8s and 10s. But only
         // while the latest session bears it out: a set missed since, at any reps, puts the
         // latest session in charge (trap 4), and so does a latest weight lighter than this one
         // predicts for its reps, which is how a number from long ago would come back too heavy.
+        // A range stands for its middle, also when its sets were done under it: six of
+        // "6 - 10" at 30 is 30 for a plain eight too. By the sums that is a few percent heavy,
+        // but the rack's steps are far wider, and converting cost a whole dumbbell where the
+        // same weight was then lifted (madCode's ruling, 2026-12-21, and the replay).
+        fun atTheseReps(s: Logged): Boolean = s.anchor == to
         val latest = sound.lastOrNull()
         val sameReps = sound.lastOrNull { it.anchor == to }
         val since = sound.dropWhile { it !== sameReps }.drop(1)
@@ -255,7 +271,7 @@ object Progression {
                 // Only promised where it is true: at these reps, with a step to take that isn't a
                 // big jump, and nothing logged since (a twinge after it breaks the run).
                 val up = Rack.up(held)
-                reasons += if (basis.anchor == to && up != null && up <= held * BIG_JUMP && basis === own.last()) {
+                reasons += if (atTheseReps(basis) && up != null && up <= held * BIG_JUMP && basis === own.last()) {
                     oneMore = true
                     "clean at ${basis.load.label} once: up after one more clean session, or one that felt easy"
                 } else {
@@ -289,7 +305,7 @@ object Progression {
             test = null
             val weeks = java.time.temporal.ChronoUnit.WEEKS.between(lastDone, rules.today)
             reasons.clear()
-            reasons += if (basis.anchor == to) "clean at ${basis.load.label}, but it's $weeks weeks since you did this: same again first"
+            reasons += if (atTheseReps(basis)) "clean at ${basis.load.label}, but it's $weeks weeks since you did this: same again first"
             else "done at ${basis.load.label}, $weeks weeks ago"
         }
 
@@ -303,7 +319,7 @@ object Progression {
         // it starts from the weight held, or the step down after a miss.
         // After a miss the step down is expected to reach what was asked, so it converts from that.
         val from = if (basis.outcome == Outcome.MISS) basis.anchor else basis.repsDone ?: basis.anchor
-        if (basis.anchor != to) {
+        if (!atTheseReps(basis)) {
             // A step up earned at other reps isn't taken, but it isn't lost either: what that
             // dumbbell converts to is offered, to try if the first set feels easy (madCode,
             // 2026-11-23). A big jump is such a step too: its "try" was for those reps.
@@ -345,7 +361,9 @@ object Progression {
                 hurt.load.lb
             }
             // What twinged at 8 reps is too much for 12: the cap converts down, never up.
-            val hurtReps = hurt.anchor
+            // A twinge is the exception to a range standing for its middle: what twinged at six
+            // of "6 - 10" is too much for a plain eight, though it holds on its own range.
+            val hurtReps = if (hurt.target == target) hurt.anchor else hurt.repsDone ?: hurt.anchor
             if (hurtReps != null && to != null && to > hurtReps && hurtReps in epleyReps && to in epleyReps) {
                 cap = convert(cap, hurtReps, to) ?: return Suggestion.NoNumber("it hurt at the lightest dumbbell: no number")
             }
@@ -554,7 +572,7 @@ object Progression {
             .fold(1.0) { f, (axis, value) -> if (Estimated.easier(axis, value)) f * Estimated.UNMEASURED else f }
         // What was held at these reps, or the conversion from other reps: never a step up, and
         // never more than that version was ever lifted at.
-        val last = sessions.lastOrNull { it.anchor == target?.last }?.load?.lb
+        val last = sessions.lastOrNull { it.anchor == target?.aim }?.load?.lb
         val most = sessions.maxOfOrNull { it.load.lb } ?: return null
         val stands = minOf(from.load.lb, last ?: from.load.lb, most)
         val factor = added * unhelped * hands * (if (toPair) 0.5 else 1.0) * (Estimated.kin(part.movement, theirs.movement) ?: return null)
