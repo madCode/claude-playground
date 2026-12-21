@@ -352,7 +352,7 @@ class IdentityTest {
         // A bare "raise" could be any of them: not read.
         assertTrue(identity.read(BoardLine.read("8 total x alt l-raise").words) is Reading.NotSure)
         // A tap squat is a drill of its own, not a squat with a word to drop.
-        assertTrue(identity.read(BoardLine.read("10 x floor tap squat").words) is Reading.NotSure)
+        assertEquals("tap squat [position=floor]", key("10 x floor tap squat"))
         // A heading keeps its letter: row ids are filed under its name.
         assertEquals("floor block 2 (b)", BoardLine.read("**Floor Block 2 (B)**").words)
         assertEquals("front and back hop", key("20 front and back hops"))
