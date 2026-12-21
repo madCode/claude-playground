@@ -336,6 +336,14 @@ class SheetTest {
         assertTrue(twist.warnings.isEmpty())
         assertTrue((twist.suggestion as Suggestion.Weight).reasons.any { "torso rotation" in it })
         assertEquals(Load(20, 1), load("6 each x single arm chest press with leg extension, rest", log))
+        assertEquals(Change.EST, (twist.suggestion as Suggestion.Weight).change)
+        // A pair at the sides can't be twisted with: one dumbbell, at 0.8 of one of them.
+        val pair = log + logged("8 x split squat", 25, listOf(8, 8))
+        assertEquals(Load(20, 1), load("8 each x split squat with torso rotation", pair))
+        // A leg held out under a bridge is a one-legged bridge, not a bridge made a bit harder.
+        assertNull(load("8 x glute bridge with leg extension", log + logged("8 x glute bridge", 40, listOf(8, 8), count = 1)))
+        // The twist names a bell of its own: not the lunge's dumbbell.
+        assertNull(load("8 x goblet reverse lunge with y-bell torso rotation", log))
         // Up from a sit-up and into a press: the press's weight as it stands.
         assertEquals(Load(15, 2), load("8 x dumbbell sit-up to stand to shoulder press", log))
         // An upright row is a lift of its own, and lighter than the lunge: no number until it has one.
