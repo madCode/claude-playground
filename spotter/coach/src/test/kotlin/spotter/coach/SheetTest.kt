@@ -272,4 +272,91 @@ class SheetTest {
         // A line where standing up is all that could hold a weight has no number, and reads.
         assertTrue(row("8 x bodyweight squat to dumbbell stand", emptyList()).suggestion !is Suggestion.Weight)
     }
+
+    // A timed set of a lift only logged by its reps gets an estimate (madCode, 2026-12-21):
+    // about three seconds a rep, so thirty seconds is ten reps' weight. Over twelve reps the
+    // sums stop, so it is twelve reps' weight and a dumbbell less. No step up the lift has
+    // earned, and once the timed row itself is logged, what was held then is the number.
+    @Test
+    fun aTimedSetIsWeighedByTheRepsItsTimeHolds() {
+        fun row(line: String, log: List<Logged>) = Sheet.make(listOf(line), log, identity).rows.single()
+        fun weight(line: String, log: List<Logged>) = row(line, log).suggestion as? Suggestion.Weight
+        val curls = listOf(logged("8 x bicep curl", 20, listOf(8, 8)))
+        val thirty = weight("30 sec of bicep curls", curls)!!
+        assertEquals(Load(15, 2), thirty.load)
+        assertEquals(Change.EST, thirty.change)
+        assertEquals("an estimate: 30 sec is about 10 reps, and this is your weight for 10", thirty.reasons.first())
+        // Forty-five seconds is about fifteen: twelve reps' weight is 15 too, and one under is 12.
+        val longer = weight("45 sec of bicep curls", curls)!!
+        assertEquals(Load(12, 2), longer.load)
+        assertEquals("an estimate: 45 sec is about 15 reps, and this is a dumbbell under your weight for 12", longer.reasons.first())
+        // A minute is about twenty, eight past twelve: still one under. Seventy-five seconds
+        // is two under, and two minutes is more reps than a guess can stand on.
+        assertEquals(Load(12, 2), weight("1 min of bicep curls", curls)!!.load)
+        val long = weight("75 sec of bicep curls", curls)!!
+        assertEquals(Load(10, 2), long.load)
+        assertEquals("an estimate: 75 sec is about 25 reps, and this is 2 dumbbells under your weight for 12", long.reasons.first())
+        assertNull(weight("2 min of bicep curls", curls))
+        // A carry is walked, not counted.
+        assertNull(weight("30 sec of farmer's carry", listOf(logged("8 x farmer's carry", 40, listOf(8)))))
+        // A kettlebell's 26 is "as listed" at its own twelve reps, not a dumbbell further down.
+        val bell = listOf(Logged(LocalDate.of(2026, 3, 2), exercise("12 x kettlebell swing"), Load(26, 1), 12..12, listOf(12, 12)))
+        assertEquals(26, weight("36 sec of kettlebell swing", bell)?.held)
+        assertNull(weight("45 sec of kettlebell swing", bell)!!.held)
+        // Too short to count reps in, or nothing logged for the lift: no number.
+        assertNull(weight("5 sec of bicep curls", curls))
+        assertNull(weight("30 sec of bicep curls", emptyList()))
+        // The curl felt easy at twelve and has earned 30: the timed set, never done, stays at 25.
+        val easy = listOf(logged("12 x bicep curl", 25, listOf(12, 12), target = 12..12, easy = true))
+        assertEquals(Load(30, 2), weight("12 x bicep curl", easy)!!.load)
+        assertEquals(Load(25, 2), weight("36 sec of bicep curls", easy)!!.load)
+        // Easy twice at 20, the counted row offers 25 as a test; the estimate offers nothing.
+        val twice = listOf(1, 2).map { logged("8 x bicep curl", 20, listOf(8, 8), easy = true) }
+        assertEquals(1, weight("24 sec of bicep curls", twice)!!.reasons.size)
+        // Logged as a timed set at 15, that is its number from then on, and not an estimate.
+        val done = curls + Logged(LocalDate.of(2026, 3, 2), exercise("30 sec of bicep curls"), Load(15, 2), null, emptyList())
+        val after = weight("30 sec of bicep curls", done)!!
+        assertEquals(Load(15, 2), after.load)
+        assertEquals(Change.SAME, after.change)
+    }
+
+    // A twist, a leg held out, or getting up from a sit-up comes along with the lift and holds
+    // what it holds: the row takes the lift's number, a step lighter where the extra makes
+    // it harder. A second real lift with no number of its own still leaves the row without.
+    @Test
+    fun aPartThatOnlyComesAlongTakesTheLiftsNumber() {
+        fun row(line: String, log: List<Logged>) = Sheet.make(listOf(line), log, identity).rows.single()
+        fun load(line: String, log: List<Logged>) = (row(line, log).suggestion as? Suggestion.Weight)?.load
+        val log = listOf(
+            logged("8 x goblet reverse lunge", 25, listOf(8, 8), count = 1),
+            logged("8 x chest press", 25, listOf(8, 8)),
+            logged("8 x shoulder press", 15, listOf(8, 8)),
+            logged("8 x lateral lunge", 20, listOf(8, 8), count = 1),
+        )
+        // 0.8 of 25, down to the rack, and it says why.
+        val twist = row("8 x goblet reverse lunge with torso rotation", log)
+        assertEquals(Load(20, 1), (twist.suggestion as Suggestion.Weight).load)
+        assertTrue(twist.warnings.isEmpty())
+        assertTrue((twist.suggestion as Suggestion.Weight).reasons.any { "torso rotation" in it })
+        assertEquals(Load(20, 1), load("6 each x single arm chest press with leg extension, rest", log))
+        assertEquals(Change.EST, (twist.suggestion as Suggestion.Weight).change)
+        // A pair at the sides can't be twisted with: one dumbbell, at 0.8 of one of them.
+        val pair = log + logged("8 x split squat", 25, listOf(8, 8))
+        assertEquals(Load(20, 1), load("8 each x split squat with torso rotation", pair))
+        // A press keeps its pair and turns at the top.
+        assertEquals(Load(12, 2), load("8 total x alt shoulder press with rotation", log))
+        assertNull(load("8 x good morning with leg extension", log + logged("8 x good morning", 25, listOf(8, 8), count = 1)))
+        // A leg held out under a bridge is a one-legged bridge, not a bridge made a bit harder.
+        assertNull(load("8 x glute bridge with leg extension", log + logged("8 x glute bridge", 40, listOf(8, 8), count = 1)))
+        // The twist names a bell of its own: not the lunge's dumbbell.
+        assertNull(load("8 x goblet reverse lunge with y-bell torso rotation", log))
+        // Up from a sit-up and into a press: the press's weight as it stands.
+        assertEquals(Load(15, 2), load("8 x dumbbell sit-up to stand to shoulder press", log))
+        // An upright row is a lift of its own, and lighter than the lunge: no number until it has one.
+        val two = row("8 each x lateral lunge to single arm upright row", log)
+        assertTrue(two.suggestion is Suggestion.NoNumber)
+        assertEquals(listOf("no number for the upright row yet"), two.warnings)
+        // Alone on a line, a twist is its own exercise.
+        assertTrue(row("8 x torso rotation", log).suggestion !is Suggestion.Weight)
+    }
 }

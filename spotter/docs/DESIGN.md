@@ -103,8 +103,15 @@ scorecard (below) goes on grading its advice, class by class.
     complex:") names part of that block. A combo with no history of its own takes the lightest
     of its weighted parts, but only when every one has a number of its own and all are held the
     same way; otherwise it has none, and says which part is missing. No part lends more than it
-    was last lifted at: a step up it has earned is its own to take first. Standing up ("curl to
-    stand") holds only what the other part does. A row wants no weight when
+    was last lifted at: a step up it has earned is its own to take first. Some parts only come along with
+    the lift and hold what it holds, so the row doesn't wait for a number of theirs: standing
+    up ("curl to stand"), or up from a sit-up, costs nothing; a twist of the trunk or a leg held
+    out ("lunge with torso rotation", "chest press with leg extension") makes the lift harder by
+    an unmeasured amount, so the row starts at 0.8 of the lift, as an estimate. Under a
+    twist a leg's lift is held as one dumbbell in both hands, so its row names one, at 0.8
+    of one of the lift's; a press keeps its pair. A leg
+    held out under a leg's own lift ("bridge with leg extension") is that lift on one leg,
+    and gets no number this way. Alone on a line each is its own exercise. A row wants no weight when
     it says bodyweight or TRX; when it holds or pulses with nothing held; or when it is a
     movement done without one (push-up, plank, burpee, a walk in a band) and names nothing to
     hold. A band doesn't decide it: it pulls across the lift, and a banded row takes a weight
@@ -122,6 +129,13 @@ scorecard (below) goes on grading its advice, class by class.
   A range is weighed at its middle, rounded down ("6 - 10" is eight; madCode, 2026-12-21): that is the
   rep count its weight is converted to and from, and the count its history is kept under. Whether a
   session was clean is still judged at the range's top.
+  A timed set ("30 sec of bicep curls") of a lift only ever logged by its reps gets an estimate
+  (madCode, 2026-12-21): at about three seconds a rep the time holds so many reps, and the row
+  starts at the lift's weight for that many. The sums stop at twelve reps, so a longer set
+  takes twelve reps' weight less a dumbbell for every eight reps more (a minute is one
+  under, 75 seconds two); past thirty reps, or too short for three, it gets nothing, and
+  nor does a carry, which has no reps. It takes no step up the lift has earned. Once the timed row is logged, what was held is its
+  number.
 - **`app/`** (Android, Compose). Fetches the board, reads the calendar, stores the log, shows
   the screens, runs the export, keeps an imported history. Package `com.app.spotter`, so it installs beside Carry.
 

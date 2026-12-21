@@ -225,11 +225,68 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             // the row's why, not suggested.
             if (!wantsWeight(reading)) return SheetRow(id, block, line, reading, target, null, emptyList(), log.lastOrNull { it.key == reading.key }?.load)
             val warnings = mutableListOf<String>()
-            val suggestion = withRowCount(combo(reading, target, log, warnings, rules), reading)
+            // What the counted sum couldn't find is only said when the estimate finds nothing either.
+            val missed = mutableListOf<String>()
+            val suggestion = withRowCount(combo(reading, target, log, missed, rules), reading)
+                .let { made -> if (made is Suggestion.Weight) made else timed(line.scheme, reading, log, warnings, rules) ?: made.also { warnings += missed } }
             (suggestion as? Suggestion.Weight)?.caution?.let { warnings += it }
             val lastHeld = Progression.own(reading, log, rules).lastOrNull()?.load
             return SheetRow(id, block, line, reading, target, suggestion, warnings, lastHeld)
         }
+
+        /**
+         * A timed set of a lift only ever logged by its reps: an estimate (madCode, 2026-12-21),
+         * from about how many reps the time holds at [SECONDS_A_REP]. "30 sec of bicep curls"
+         * is about ten, so it starts at the curl's weight for ten. The sums stop at twelve reps
+         * (TRAINING.md, 5): past that it is the weight for twelve less a dumbbell for every
+         * [REPS_A_STEP] reps more, and past [MOST_REPS] there is no number. A carry has no reps
+         * to count. Never a step up the lift has earned: that is the counted row's to take.
+         * Once the timed row is logged, what was held then is its number, and this isn't asked.
+         */
+        private fun timed(scheme: Scheme?, reading: Reading.Known, log: List<Logged>, warnings: MutableList<String>, rules: Rules): Suggestion? {
+            val seconds = (scheme as? Scheme.Timed)?.seconds ?: return null
+            if (reading.parts.any { it.movement.pattern == "carry" }) return null
+            val about = seconds / SECONDS_A_REP
+            if (about < MIN_REPS || about > MOST_REPS) return null
+            val reps = minOf(about, MAX_REPS)
+            val scratch = mutableListOf<String>()
+            val made = withRowCount(combo(reading, reps..reps, log, scratch, rules), reading) as? Suggestion.Weight ?: return null
+            // Held to what the basis was lifted at: an estimate takes no step up.
+            val held = Progression.own(reading, log, rules).lastOrNull()?.load?.lb
+            var lb = if (held != null) minOf(made.load.lb, held) else made.load.lb
+            val under = if (about > MAX_REPS) (about - MAX_REPS + REPS_A_STEP - 1) / REPS_A_STEP else 0
+            repeat(under) { lb = Rack.down(lb) ?: return null }
+            warnings += scratch
+            val said = "an estimate: $seconds sec is about $about reps, and this is ${
+                when (under) {
+                    0 -> ""
+                    1 -> "a dumbbell under "
+                    else -> "$under dumbbells under "
+                }
+            }your weight for $reps"
+            // The sum's own reasons explain its number and promise its next step: they stay
+            // only where that number is the one shown and no step is promised.
+            val same = lb == made.load.lb && !made.oneMore && made.test == null
+            return made.copy(
+                load = made.load.copy(lb = lb), change = Change.EST, test = null, oneMore = false,
+                reasons = listOf(said) + if (same) made.reasons else emptyList(),
+                // A kettlebell's own weight is "as listed" only at the number it stands behind.
+                held = made.held.takeIf { lb == made.load.lb },
+            )
+        }
+
+        // Done on the way through another lift, with whatever that lift holds: standing up from
+        // a seat or a sit-up costs it nothing; a twist of the trunk or a leg held out makes it
+        // harder. Alone on a line, each is its own exercise.
+        private val harderRiders = setOf("torso rotation", "leg extension")
+        private val riders = setOf("stand", "sit-up to stand") + harderRiders
+        private val lowerBody = setOf("legs", "glutes", "hamstrings", "posterior chain", "calves", "inner thigh")
+
+        private const val SECONDS_A_REP = 3
+        private const val MIN_REPS = 3
+        private const val MAX_REPS = 12
+        private const val REPS_A_STEP = 8
+        private const val MOST_REPS = 30
 
         // Trap 6: a bare squat wants a weight. Bodyweight and TRX don't, nor a hold or pulse with
         // nothing held, nor a bare push-up or plank, done without one unless the line names it.
@@ -261,12 +318,21 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             // Logged in any wording, however it was held and judged or not, its "no number"
             // stands: the parts aren't a way round it.
             if (log.any { it.key == reading.key || (rules.shared && it.exercise.weightKey == reading.weightKey) }) return own
-            // Standing up holds only what the other part does, also where the line's dumbbell
-            // is read onto it ("dumbbell hammer curl to stand").
-            val weighted = reading.parts.filter { wantsWeight(it) && it.movement.name != "stand" }
+            // Some parts only come along with the lift: they hold what the other part does and
+            // have no number of their own to wait for, also where the line's dumbbell is read
+            // onto them ("dumbbell hammer curl to stand").
+            val weighted = reading.parts.filter { wantsWeight(it) && it.movement.name !in riders }
+            // With both on a line the twist decides how it is held.
+            val harder = reading.parts.filter { it.movement.name in harderRiders }.minByOrNull { it.movement.name != "torso rotation" }
+            val legs = weighted.any { p -> p.movement.muscles.any { it in lowerBody } }
             // Nothing left to hold a number ("dumbbell stand to stand").
             if (weighted.isEmpty()) return own
-            if (weighted.map { it.implement }.toSet().size > 1) return Suggestion.NoNumber("new: its parts are held differently")
+            // A leg held out under a leg's own lift isn't along for the ride: it is that lift
+            // on one leg, which is another sum.
+            if (harder?.movement?.name == "leg extension" && legs) return own
+            // A part that comes along names what it is held with only when the line says so.
+            val held = weighted.map { it.implement } + reading.parts.filter { it.movement.name in riders }.mapNotNull { it.implement }
+            if (held.toSet().size > 1) return Suggestion.NoNumber("new: its parts are held differently")
             val parts = weighted.map { part -> part to Progression.suggest(Reading.Known(listOf(part), emptySet()), target, log, rules) }
             val missing = parts.filter { it.second !is Suggestion.Weight }
             if (missing.isNotEmpty()) {
@@ -289,10 +355,22 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
                 }
                 part to if (cap != null && s.load.lb > cap) s.copy(load = s.load.copy(lb = cap)) else s
             }.minBy { it.second.load.lb }
+            // A twist or a leg held out makes the lift harder by an amount nobody has measured:
+            // the lighter guess, as for any such tweak ([Estimated.UNMEASURED]).
+            // Under a twist a leg's lift is held as one dumbbell in both hands, whatever it
+            // holds alone; a press keeps its pair and turns at the top.
+            val load = when (harder?.movement?.name) {
+                null -> lightest.load
+                else -> Load(
+                    Rack.atMost(lightest.load.lb * Estimated.UNMEASURED) ?: return own,
+                    if (harder.movement.name == "torso rotation" && legs) 1 else lightest.load.count,
+                )
+            }
             return Suggestion.Weight(
-                lightest.load,
-                Change.NEW,
-                listOf("new combo: the lightest of its parts, the ${part.movement.name} (${lightest.load.label})"),
+                load,
+                if (harder == null) Change.NEW else Change.EST,
+                listOf("new combo: the lightest of its parts, the ${part.movement.name} (${lightest.load.label})") +
+                    listOfNotNull(harder).map { "it starts at about ${Estimated.UNMEASURED} times ${if (lightest.load.count == 2 && load.count == 1) "one of those" else "that"}, for the ${it.movement.name}" },
                 // A part that twinged says so on the combo too.
                 caution = parts.firstNotNullOfOrNull { (it.second as Suggestion.Weight).caution },
             )
