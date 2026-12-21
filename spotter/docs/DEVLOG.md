@@ -22,6 +22,16 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Monday 21 December 2026
 
+### A timed set gets an estimate from the reps its time holds
+- **Why:** in madCode's files "30 sec of bicep curls" had no number three times in one
+  class, though the sheet knew the curl. madCode: "for timing I wonder if there's an
+  estimated rep range we can aim for?"
+- **Shipped:** about three seconds a rep: thirty seconds is ten reps' weight, marked as an
+  estimate. Over twelve reps, twelve reps' weight and a dumbbell less. No earned step up.
+  Logged once, the timed row keeps what was held.
+- **Not measured:** the three seconds is a round guess, and the invented history has no
+  timed row with a weight lifted to grade it against (13 such rows gain a number).
+
 ### A range is weighed at its middle
 - **Why:** madCode sent the backup folder's files for seven classes. Where the sheet had a
   number it ran light far more often than heavy, and on "6 - 10" rows most of all: the

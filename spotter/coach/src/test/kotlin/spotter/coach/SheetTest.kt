@@ -272,4 +272,35 @@ class SheetTest {
         // A line where standing up is all that could hold a weight has no number, and reads.
         assertTrue(row("8 x bodyweight squat to dumbbell stand", emptyList()).suggestion !is Suggestion.Weight)
     }
+
+    // A timed set of a lift only logged by its reps gets an estimate (madCode, 2026-12-21):
+    // about three seconds a rep, so thirty seconds is ten reps' weight. Over twelve reps the
+    // sums stop, so it is twelve reps' weight and a dumbbell less. No step up the lift has
+    // earned, and once the timed row itself is logged, what was held then is the number.
+    @Test
+    fun aTimedSetIsWeighedByTheRepsItsTimeHolds() {
+        fun row(line: String, log: List<Logged>) = Sheet.make(listOf(line), log, identity).rows.single()
+        fun weight(line: String, log: List<Logged>) = row(line, log).suggestion as? Suggestion.Weight
+        val curls = listOf(logged("8 x bicep curl", 20, listOf(8, 8)))
+        val thirty = weight("30 sec of bicep curls", curls)!!
+        assertEquals(Load(15, 2), thirty.load)
+        assertEquals(Change.EST, thirty.change)
+        assertEquals("an estimate: 30 sec is about 10 reps, and this is your weight for 10", thirty.reasons.first())
+        // Forty-five seconds is about fifteen: twelve reps' weight is 15 too, and one under is 12.
+        val longer = weight("45 sec of bicep curls", curls)!!
+        assertEquals(Load(12, 2), longer.load)
+        assertEquals("an estimate: 45 sec is about 15 reps, and this is a dumbbell under your weight for 12", longer.reasons.first())
+        // Too short to count reps in, or nothing logged for the lift: no number.
+        assertNull(weight("5 sec of bicep curls", curls))
+        assertNull(weight("30 sec of bicep curls", emptyList()))
+        // The curl felt easy at twelve and has earned 30: the timed set, never done, stays at 25.
+        val easy = listOf(logged("12 x bicep curl", 25, listOf(12, 12), target = 12..12, easy = true))
+        assertEquals(Load(30, 2), weight("12 x bicep curl", easy)!!.load)
+        assertEquals(Load(25, 2), weight("36 sec of bicep curls", easy)!!.load)
+        // Logged as a timed set at 15, that is its number from then on, and not an estimate.
+        val done = curls + Logged(LocalDate.of(2026, 3, 2), exercise("30 sec of bicep curls"), Load(15, 2), null, emptyList())
+        val after = weight("30 sec of bicep curls", done)!!
+        assertEquals(Load(15, 2), after.load)
+        assertEquals(Change.SAME, after.change)
+    }
 }

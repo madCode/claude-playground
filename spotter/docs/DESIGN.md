@@ -122,6 +122,12 @@ scorecard (below) goes on grading its advice, class by class.
   A range is weighed at its middle, rounded down ("6 - 10" is eight; madCode, 2026-12-21): that is the
   rep count its weight is converted to and from, and the count its history is kept under. Whether a
   session was clean is still judged at the range's top.
+  A timed set ("30 sec of bicep curls") of a lift only ever logged by its reps gets an estimate
+  (madCode, 2026-12-21): at about three seconds a rep the time holds so many reps, and the row
+  starts at the lift's weight for that many. The sums stop at twelve reps, so a longer set
+  takes twelve reps' weight and a dumbbell less; one too short for three reps gets nothing.
+  It takes no step up the lift has earned. Once the timed row is logged, what was held is its
+  number.
 - **`app/`** (Android, Compose). Fetches the board, reads the calendar, stores the log, shows
   the screens, runs the export, keeps an imported history. Package `com.app.spotter`, so it installs beside Carry.
 

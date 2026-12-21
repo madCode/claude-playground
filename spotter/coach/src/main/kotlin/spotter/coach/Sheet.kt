@@ -226,10 +226,41 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             if (!wantsWeight(reading)) return SheetRow(id, block, line, reading, target, null, emptyList(), log.lastOrNull { it.key == reading.key }?.load)
             val warnings = mutableListOf<String>()
             val suggestion = withRowCount(combo(reading, target, log, warnings, rules), reading)
+                .let { made -> if (made is Suggestion.Weight) made else timed(line.scheme, reading, log, warnings, rules) ?: made }
             (suggestion as? Suggestion.Weight)?.caution?.let { warnings += it }
             val lastHeld = Progression.own(reading, log, rules).lastOrNull()?.load
             return SheetRow(id, block, line, reading, target, suggestion, warnings, lastHeld)
         }
+
+        /**
+         * A timed set of a lift only ever logged by its reps: an estimate (madCode, 2026-12-21),
+         * from about how many reps the time holds at [SECONDS_A_REP]. "30 sec of bicep curls"
+         * is about ten, so it starts at the curl's weight for ten. The sums stop at twelve reps
+         * (TRAINING.md, 5), so a longer set takes the weight for twelve and a dumbbell less.
+         * Never a step up the lift has earned: that is the counted row's to take. Once the timed
+         * row is logged, what was held then is its number, and this isn't asked.
+         */
+        private fun timed(scheme: Scheme?, reading: Reading.Known, log: List<Logged>, warnings: MutableList<String>, rules: Rules): Suggestion? {
+            val seconds = (scheme as? Scheme.Timed)?.seconds ?: return null
+            val about = seconds / SECONDS_A_REP
+            if (about < MIN_REPS) return null
+            val reps = minOf(about, MAX_REPS)
+            val scratch = mutableListOf<String>()
+            val made = withRowCount(combo(reading, reps..reps, log, scratch, rules), reading) as? Suggestion.Weight ?: return null
+            // Held to what the basis was lifted at: an estimate takes no step up.
+            val held = Progression.own(reading, log, rules).lastOrNull()?.load?.lb
+            var lb = if (held != null) minOf(made.load.lb, held) else made.load.lb
+            if (about > MAX_REPS) lb = Rack.down(lb) ?: return null
+            warnings += scratch
+            return made.copy(
+                load = made.load.copy(lb = lb), change = Change.EST, test = null, oneMore = false,
+                reasons = listOf("an estimate: $seconds sec is about $about reps, and this is ${if (about > MAX_REPS) "a dumbbell under " else ""}your weight for $reps") + made.reasons,
+            )
+        }
+
+        private const val SECONDS_A_REP = 3
+        private const val MIN_REPS = 3
+        private const val MAX_REPS = 12
 
         // Trap 6: a bare squat wants a weight. Bodyweight and TRX don't, nor a hold or pulse with
         // nothing held, nor a bare push-up or plank, done without one unless the line names it.
