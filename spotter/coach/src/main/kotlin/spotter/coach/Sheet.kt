@@ -266,7 +266,7 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             }your weight for $reps"
             // The sum's own reasons explain its number and promise its next step: they stay
             // only where that number is the one shown and no step is promised.
-            val same = lb == made.load.lb && !made.oneMore
+            val same = lb == made.load.lb && !made.oneMore && made.test == null
             return made.copy(
                 load = made.load.copy(lb = lb), change = Change.EST, test = null, oneMore = false,
                 reasons = listOf(said) + if (same) made.reasons else emptyList(),
@@ -280,6 +280,7 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
         // harder. Alone on a line, each is its own exercise.
         private val harderRiders = setOf("torso rotation", "leg extension")
         private val riders = setOf("stand", "sit-up to stand") + harderRiders
+        private val lowerBody = setOf("legs", "glutes", "hamstrings", "posterior chain", "calves", "inner thigh")
 
         private const val SECONDS_A_REP = 3
         private const val MIN_REPS = 3
@@ -321,12 +322,14 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             // have no number of their own to wait for, also where the line's dumbbell is read
             // onto them ("dumbbell hammer curl to stand").
             val weighted = reading.parts.filter { wantsWeight(it) && it.movement.name !in riders }
-            val harder = reading.parts.firstOrNull { it.movement.name in harderRiders }
+            // With both on a line the twist decides how it is held.
+            val harder = reading.parts.filter { it.movement.name in harderRiders }.minByOrNull { it.movement.name != "torso rotation" }
+            val legs = weighted.any { p -> p.movement.muscles.any { it in lowerBody } }
             // Nothing left to hold a number ("dumbbell stand to stand").
             if (weighted.isEmpty()) return own
             // A leg held out under a leg's own lift isn't along for the ride: it is that lift
             // on one leg, which is another sum.
-            if (harder?.movement?.name == "leg extension" && weighted.any { p -> p.movement.muscles.any { it == "legs" || it == "glutes" } }) return own
+            if (harder?.movement?.name == "leg extension" && legs) return own
             // A part that comes along names what it is held with only when the line says so.
             val held = weighted.map { it.implement } + reading.parts.filter { it.movement.name in riders }.mapNotNull { it.implement }
             if (held.toSet().size > 1) return Suggestion.NoNumber("new: its parts are held differently")
@@ -354,19 +357,20 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             }.minBy { it.second.load.lb }
             // A twist or a leg held out makes the lift harder by an amount nobody has measured:
             // the lighter guess, as for any such tweak ([Estimated.UNMEASURED]).
-            // A twist is done with one dumbbell in both hands, whatever the lift alone holds.
+            // Under a twist a leg's lift is held as one dumbbell in both hands, whatever it
+            // holds alone; a press keeps its pair and turns at the top.
             val load = when (harder?.movement?.name) {
                 null -> lightest.load
                 else -> Load(
                     Rack.atMost(lightest.load.lb * Estimated.UNMEASURED) ?: return own,
-                    if (harder.movement.name == "torso rotation") 1 else lightest.load.count,
+                    if (harder.movement.name == "torso rotation" && legs) 1 else lightest.load.count,
                 )
             }
             return Suggestion.Weight(
                 load,
                 if (harder == null) Change.NEW else Change.EST,
                 listOf("new combo: the lightest of its parts, the ${part.movement.name} (${lightest.load.label})") +
-                    listOfNotNull(harder).map { "it starts at about ${Estimated.UNMEASURED} times ${if (load.count == lightest.load.count) "that" else "one of those"}, for the ${it.movement.name}" },
+                    listOfNotNull(harder).map { "it starts at about ${Estimated.UNMEASURED} times ${if (lightest.load.count == 2 && load.count == 1) "one of those" else "that"}, for the ${it.movement.name}" },
                 // A part that twinged says so on the combo too.
                 caution = parts.firstNotNullOfOrNull { (it.second as Suggestion.Weight).caution },
             )

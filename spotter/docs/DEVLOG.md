@@ -23,24 +23,31 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 ## Monday 21 December 2026
 
 ### A part that only comes along takes the lift's number
-- **Why:** in madCode's files six rows had no number because one part of a combo had none:
-  a goblet lunge "with torso rotation", a chest press "with leg extension", a sit-up "to
-  stand to shoulder press". The twist and the leg aren't lifts with a weight of their own.
+- **Why:** a row had no number when one part of its combo had none: a goblet lunge "with
+  torso rotation", a chest press "with leg extension", a sit-up "to stand to shoulder
+  press". The twist and the leg aren't lifts with a weight of their own.
 - **Shipped:** "torso rotation", "leg extension" and "sit-up to stand" join "stand": in a
   combo they hold what the other part holds. A twist or a leg held out starts the row at
   0.8 of the lift (nothing measured: the lighter guess), and the row says so.
+- **From the review:** a twist under a leg's lift names one dumbbell, since a pair at the
+  sides can't be twisted with (a press keeps its pair); a leg held out under a leg's own
+  lift (a bridge, a squat) gets no number,
+  being that lift on one leg; a part that names a bell of its own isn't read past.
 - **Left without a number, on purpose:** a combo whose second part is a real lift with no
   history ("lateral lunge to single arm upright row"): the lunge's weight would run heavy.
-- **Not found:** why "alt close grip chest press (explosive)" had no number on 12 December.
-  With a chest press logged it gets one on this code.
+- **Not found:** why "alt close grip chest press (explosive)" once had no number. With a
+  chest press logged it gets one on this code.
 
 ### A timed set gets an estimate from the reps its time holds
-- **Why:** in madCode's files "30 sec of bicep curls" had no number three times in one
-  class, though the sheet knew the curl. madCode: "for timing I wonder if there's an
+- **Why:** "30 sec of bicep curls" had no number, though the sheet knew the curl. madCode: "for timing I wonder if there's an
   estimated rep range we can aim for?"
 - **Shipped:** about three seconds a rep: thirty seconds is ten reps' weight, marked as an
-  estimate. Over twelve reps, twelve reps' weight and a dumbbell less. No earned step up.
-  Logged once, the timed row keeps what was held.
+  estimate. Over twelve reps, twelve reps' weight less a dumbbell for every eight reps
+  more; over thirty reps, and for a carry, no number. No earned step up. Logged once, the
+  timed row keeps what was held.
+- **Left, from the review:** a timed row logged once lends its weight to every other
+  length of the same set, as it did before this; an estimate would now disagree with it
+  for a much longer set. What was held still beats a guess.
 - **Not measured:** the three seconds is a round guess, and the invented history has no
   timed row with a weight lifted to grade it against (13 such rows gain a number).
 

@@ -310,6 +310,9 @@ class SheetTest {
         val easy = listOf(logged("12 x bicep curl", 25, listOf(12, 12), target = 12..12, easy = true))
         assertEquals(Load(30, 2), weight("12 x bicep curl", easy)!!.load)
         assertEquals(Load(25, 2), weight("36 sec of bicep curls", easy)!!.load)
+        // Easy twice at 20, the counted row offers 25 as a test; the estimate offers nothing.
+        val twice = listOf(1, 2).map { logged("8 x bicep curl", 20, listOf(8, 8), easy = true) }
+        assertEquals(1, weight("24 sec of bicep curls", twice)!!.reasons.size)
         // Logged as a timed set at 15, that is its number from then on, and not an estimate.
         val done = curls + Logged(LocalDate.of(2026, 3, 2), exercise("30 sec of bicep curls"), Load(15, 2), null, emptyList())
         val after = weight("30 sec of bicep curls", done)!!
@@ -340,6 +343,9 @@ class SheetTest {
         // A pair at the sides can't be twisted with: one dumbbell, at 0.8 of one of them.
         val pair = log + logged("8 x split squat", 25, listOf(8, 8))
         assertEquals(Load(20, 1), load("8 each x split squat with torso rotation", pair))
+        // A press keeps its pair and turns at the top.
+        assertEquals(Load(12, 2), load("8 total x alt shoulder press with rotation", log))
+        assertNull(load("8 x good morning with leg extension", log + logged("8 x good morning", 25, listOf(8, 8), count = 1)))
         // A leg held out under a bridge is a one-legged bridge, not a bridge made a bit harder.
         assertNull(load("8 x glute bridge with leg extension", log + logged("8 x glute bridge", 40, listOf(8, 8), count = 1)))
         // The twist names a bell of its own: not the lunge's dumbbell.
