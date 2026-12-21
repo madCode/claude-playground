@@ -22,6 +22,20 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
 
 ## Monday 21 December 2026
 
+### The drills of a themed week are read
+- **Why:** madCode's phone listed words Spotter didn't know from the week's boards: "front
+  and back hops", "heisman (C)", "lateral hop squat with floor taps (B)", "coach choice core
+  exercise", "alt cross body raise", "high knees".
+- **Shipped:** the drills are in the list as moves with nothing held; a letter in brackets
+  at an exercise line's end is the coach's label for a drill and is dropped; "with floor
+  taps" after a drill is filler; a "cross body raise" is a front raise and takes its
+  number; "high knees" is a knee drive, as madCode had told the phone.
+- **From the review:** a bare "raise" is not read (the corpus has an "l-raise" that is
+  half a lateral raise), and a heading keeps its letter, since rows are filed under it.
+- **Left:** "The rest period per round (rounds 1 to 6)", a line of someone's note inside
+  the post, still reads as an exercise it isn't sure of. It needs the feed to drop quoted
+  blocks, not a word.
+
 ### A part that only comes along takes the lift's number
 - **Why:** a row had no number when one part of its combo had none: a goblet lunge "with
   torso rotation", a chest press "with leg extension", a sit-up "to stand to shoulder

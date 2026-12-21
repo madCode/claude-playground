@@ -143,6 +143,10 @@ data class BoardLine(
             }
             if (cardio.containsMatchIn(text) || between.containsMatchIn(text) || machine.matches(text)) return other(raw, LineKind.INSTRUCTION, text)
 
+            // "heisman (C)": the letter a coach calls a reactive drill by, not part of its name.
+            // Only on an exercise: a heading's name files the rows under it and stays whole.
+            text = text.replace(Regex("""\s*\(\s*[a-eA-E]\s*\)$"""), "")
+
             var count: Count? = null
             trailingCount.find(text)?.let { m ->
                 count = if (m.groups[1]!!.value == "total") Count.TOTAL else Count.EACH

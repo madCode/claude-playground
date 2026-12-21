@@ -772,7 +772,9 @@
   {
    "name": "front raise",
    "aliases": [
-    "front raises"
+    "front raises",
+    "cross body raise",
+    "cross body raises"
    ],
    "pattern": "raise",
    "muscles": [
@@ -1173,7 +1175,9 @@
   {
    "name": "knee drive",
    "aliases": [
-    "knee drives"
+    "knee drives",
+    "high knees",
+    "high knee"
    ],
    "pattern": "core",
    "muscles": [
@@ -1775,6 +1779,65 @@
    "pattern": null,
    "muscles": [
     "shoulders"
+   ],
+   "bodyweight": true
+  },
+  {
+   "name": "front and back hop",
+   "aliases": [
+    "front and back hops",
+    "front back hops",
+    "front & back hops",
+    "forward backward hops",
+    "forward / backward hops",
+    "forward and backward hops",
+    "quick forward / backward hops",
+    "quick forward backward hops",
+    "quick forward and backward hops"
+   ],
+   "pattern": null,
+   "muscles": [
+    "legs",
+    "cardio"
+   ],
+   "bodyweight": true
+  },
+  {
+   "name": "heisman",
+   "aliases": [
+    "heismans"
+   ],
+   "pattern": null,
+   "muscles": [
+    "legs",
+    "cardio"
+   ],
+   "bodyweight": true
+  },
+  {
+   "name": "lateral hop squat",
+   "aliases": [
+    "lateral hop squats"
+   ],
+   "pattern": null,
+   "muscles": [
+    "legs",
+    "cardio"
+   ],
+   "bodyweight": true
+  },
+  {
+   "name": "coach choice core exercise",
+   "aliases": [
+    "coach's choice core exercise",
+    "coaches choice core exercise",
+    "coach choice core",
+    "coach's choice core",
+    "coaches choice core"
+   ],
+   "pattern": null,
+   "muscles": [
+    "core"
    ],
    "bodyweight": true
   }

@@ -341,4 +341,32 @@ class IdentityTest {
         assertEquals("goblet reverse lunge to torso rotation", name("8 x goblet reverse lunge with torso rotation"))
         assertEquals("single arm lateral lunge to upright row", name("8 x single arm lateral lunge to upright row"))
     }
+
+    // Words madCode's phone listed as unknown on 21 December 2026, from the boards of the week
+    // before: drills with nothing held, the letter a coach calls a drill by, and one lift.
+    @Test
+    fun theDrillsOfAThemedWeekAreRead() {
+        fun key(line: String) = (identity.read(BoardLine.read(line).words) as Reading.Known).key
+        // Across the body it is still a front raise, and takes its number.
+        assertEquals("front raise [alternating=yes]", key("6 - 10 total x alt cross body raise"))
+        // A bare "raise" could be any of them: not read.
+        assertTrue(identity.read(BoardLine.read("8 total x alt l-raise").words) is Reading.NotSure)
+        // A tap squat is a drill of its own, not a squat with a word to drop.
+        assertEquals("tap squat [position=floor]", key("10 x floor tap squat"))
+        // A heading keeps its letter: row ids are filed under its name.
+        assertEquals("floor block 2 (b)", BoardLine.read("**Floor Block 2 (B)**").words)
+        assertEquals("front and back hop", key("20 front and back hops"))
+        assertEquals("front and back hop", key("quick forward / backward hops (A)"))
+        assertEquals("lateral hop squat", key("lateral hop squat with floor taps (B)"))
+        assertEquals("heisman", key("heisman (C)"))
+        assertEquals("coach choice core exercise", key("Repeat until time for buy-out: 75 sec of coach choice core exercise"))
+        assertEquals("squat jack", key("10 squat jacks with floor tap"))
+        assertEquals("knee drive", key("30 high knees"))
+        // The letter goes only as a label in brackets at the end: a b-stance is still one.
+        assertEquals("deadlift [legs=b-stance]", key("8 x b-stance deadlift"))
+        // None of the drills wants a weight; the raise does.
+        val sheet = Sheet.make(listOf("20 front and back hops", "heisman (C)", "lateral hop squat with floor taps (B)", "75 sec of coach choice core exercise", "6 - 10 total x alt cross body raise"), emptyList(), identity).rows
+        assertEquals(listOf(null, null, null, null), sheet.take(4).map { it.suggestion })
+        assertEquals(Suggestion.NoNumber.NEW, sheet[4].suggestion)
+    }
 }
