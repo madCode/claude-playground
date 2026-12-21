@@ -275,6 +275,12 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             )
         }
 
+        // Done on the way through another lift, with whatever that lift holds: standing up from
+        // a seat or a sit-up costs it nothing; a twist of the trunk or a leg held out makes it
+        // harder. Alone on a line, each is its own exercise.
+        private val harderRiders = setOf("torso rotation", "leg extension")
+        private val riders = setOf("stand", "sit-up to stand") + harderRiders
+
         private const val SECONDS_A_REP = 3
         private const val MIN_REPS = 3
         private const val MAX_REPS = 12
@@ -311,9 +317,11 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             // Logged in any wording, however it was held and judged or not, its "no number"
             // stands: the parts aren't a way round it.
             if (log.any { it.key == reading.key || (rules.shared && it.exercise.weightKey == reading.weightKey) }) return own
-            // Standing up holds only what the other part does, also where the line's dumbbell
-            // is read onto it ("dumbbell hammer curl to stand").
-            val weighted = reading.parts.filter { wantsWeight(it) && it.movement.name != "stand" }
+            // Some parts only come along with the lift: they hold what the other part does and
+            // have no number of their own to wait for, also where the line's dumbbell is read
+            // onto them ("dumbbell hammer curl to stand").
+            val weighted = reading.parts.filter { wantsWeight(it) && it.movement.name !in riders }
+            val harder = reading.parts.any { it.movement.name in harderRiders }
             // Nothing left to hold a number ("dumbbell stand to stand").
             if (weighted.isEmpty()) return own
             if (weighted.map { it.implement }.toSet().size > 1) return Suggestion.NoNumber("new: its parts are held differently")
@@ -339,10 +347,14 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
                 }
                 part to if (cap != null && s.load.lb > cap) s.copy(load = s.load.copy(lb = cap)) else s
             }.minBy { it.second.load.lb }
+            // A twist or a leg held out makes the lift harder by an amount nobody has measured:
+            // the lighter guess, as for any such tweak ([Estimated.UNMEASURED]).
+            val lb = if (harder) Rack.atMost(lightest.load.lb * Estimated.UNMEASURED) ?: return own else lightest.load.lb
             return Suggestion.Weight(
-                lightest.load,
+                lightest.load.copy(lb = lb),
                 Change.NEW,
-                listOf("new combo: the lightest of its parts, the ${part.movement.name} (${lightest.load.label})"),
+                listOf("new combo: the lightest of its parts, the ${part.movement.name} (${lightest.load.label})") +
+                    reading.parts.filter { it.movement.name in harderRiders }.take(1).map { "it starts at about ${Estimated.UNMEASURED} times that, for the ${it.movement.name}" },
                 // A part that twinged says so on the combo too.
                 caution = parts.firstNotNullOfOrNull { (it.second as Suggestion.Weight).caution },
             )

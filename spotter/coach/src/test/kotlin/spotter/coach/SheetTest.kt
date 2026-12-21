@@ -316,4 +316,33 @@ class SheetTest {
         assertEquals(Load(15, 2), after.load)
         assertEquals(Change.SAME, after.change)
     }
+
+    // A twist, a leg held out, or getting up from a sit-up comes along with the lift and holds
+    // what it holds: the row takes the lift's number, a step lighter where the extra makes
+    // it harder. A second real lift with no number of its own still leaves the row without.
+    @Test
+    fun aPartThatOnlyComesAlongTakesTheLiftsNumber() {
+        fun row(line: String, log: List<Logged>) = Sheet.make(listOf(line), log, identity).rows.single()
+        fun load(line: String, log: List<Logged>) = (row(line, log).suggestion as? Suggestion.Weight)?.load
+        val log = listOf(
+            logged("8 x goblet reverse lunge", 25, listOf(8, 8), count = 1),
+            logged("8 x chest press", 25, listOf(8, 8)),
+            logged("8 x shoulder press", 15, listOf(8, 8)),
+            logged("8 x lateral lunge", 20, listOf(8, 8), count = 1),
+        )
+        // 0.8 of 25, down to the rack, and it says why.
+        val twist = row("8 x goblet reverse lunge with torso rotation", log)
+        assertEquals(Load(20, 1), (twist.suggestion as Suggestion.Weight).load)
+        assertTrue(twist.warnings.isEmpty())
+        assertTrue((twist.suggestion as Suggestion.Weight).reasons.any { "torso rotation" in it })
+        assertEquals(Load(20, 1), load("6 each x single arm chest press with leg extension, rest", log))
+        // Up from a sit-up and into a press: the press's weight as it stands.
+        assertEquals(Load(15, 2), load("8 x dumbbell sit-up to stand to shoulder press", log))
+        // An upright row is a lift of its own, and lighter than the lunge: no number until it has one.
+        val two = row("8 each x lateral lunge to single arm upright row", log)
+        assertTrue(two.suggestion is Suggestion.NoNumber)
+        assertEquals(listOf("no number for the upright row yet"), two.warnings)
+        // Alone on a line, a twist is its own exercise.
+        assertTrue(row("8 x torso rotation", log).suggestion !is Suggestion.Weight)
+    }
 }
