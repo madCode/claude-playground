@@ -20,6 +20,19 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Monday 21 December 2026
+
+### A range is weighed at its middle
+- **Why:** madCode sent the backup folder's files for seven classes. Where the sheet had a
+  number it ran light far more often than heavy, and on "6 - 10" rows most of all: the
+  weight was converted to what could be done for ten, while the sets were done near six.
+  madCode: "maybe convert for the middle of the range?"
+- **Shipped:** a range's reps are its middle, rounded down, wherever a weight is converted
+  or one rep count's history is told from another's. Clean is still the range's top. The
+  Progress card still says "for 10" of a session that reached the top of "8 - 10".
+- **Yardstick:** on the invented history 31 rows change, 17 closer to what was lifted and 4
+  further; rows under what was lifted fall from 105 to 91, rows over rise from 8 to 9.
+
 ## Saturday 12 December 2026
 
 ### A class already begun gets its board fetched, and the feed reads a board that never says "intel"

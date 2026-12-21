@@ -282,7 +282,7 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
                 val last = Progression.own(Reading.Known(listOf(part), emptySet()), log, rules).lastOrNull()
                 val cap = last?.let { row ->
                     val did = row.target?.first ?: row.reps.minOrNull()
-                    val want = target?.last
+                    val want = target?.aim
                     val lb = if (did != null && want != null && did < want) Progression.converted(row.load.lb, did, want) ?: row.load.lb else row.load.lb
                     Rack.atMost(lb.toDouble()) ?: lb
                 }
