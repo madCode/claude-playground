@@ -347,7 +347,14 @@ class IdentityTest {
     @Test
     fun theDrillsOfAThemedWeekAreRead() {
         fun key(line: String) = (identity.read(BoardLine.read(line).words) as Reading.Known).key
-        assertEquals("front raise [alternating=yes, direction=cross body]", key("6 - 10 total x alt cross body raise"))
+        // Across the body it is still a front raise, and takes its number.
+        assertEquals("front raise [alternating=yes]", key("6 - 10 total x alt cross body raise"))
+        // A bare "raise" could be any of them: not read.
+        assertTrue(identity.read(BoardLine.read("8 total x alt l-raise").words) is Reading.NotSure)
+        // A tap squat is a drill of its own, not a squat with a word to drop.
+        assertTrue(identity.read(BoardLine.read("10 x floor tap squat").words) is Reading.NotSure)
+        // A heading keeps its letter: row ids are filed under its name.
+        assertEquals("floor block 2 (b)", BoardLine.read("**Floor Block 2 (B)**").words)
         assertEquals("front and back hop", key("20 front and back hops"))
         assertEquals("front and back hop", key("quick forward / backward hops (A)"))
         assertEquals("lateral hop squat", key("lateral hop squat with floor taps (B)"))
