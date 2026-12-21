@@ -122,6 +122,8 @@ data class BoardLine(
                 .replace(Regex("""^[*•\-\s]+"""), "")
                 .replace(Regex("""\s+"""), " ")
                 .trim()
+                // "heisman (C)": the letter a coach calls a reactive drill by, not part of its name.
+                .replace(Regex("""\s*\(\s*[a-eA-E]\s*\)$"""), "")
             var label: String? = null
             labels.find(text)?.let { m ->
                 label = m.groups[1]!!.value.replace("buy in", "buy-in").replace("buy out", "buy-out")
