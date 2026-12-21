@@ -290,6 +290,19 @@ class SheetTest {
         val longer = weight("45 sec of bicep curls", curls)!!
         assertEquals(Load(12, 2), longer.load)
         assertEquals("an estimate: 45 sec is about 15 reps, and this is a dumbbell under your weight for 12", longer.reasons.first())
+        // A minute is about twenty, eight past twelve: still one under. Seventy-five seconds
+        // is two under, and two minutes is more reps than a guess can stand on.
+        assertEquals(Load(12, 2), weight("1 min of bicep curls", curls)!!.load)
+        val long = weight("75 sec of bicep curls", curls)!!
+        assertEquals(Load(10, 2), long.load)
+        assertEquals("an estimate: 75 sec is about 25 reps, and this is 2 dumbbells under your weight for 12", long.reasons.first())
+        assertNull(weight("2 min of bicep curls", curls))
+        // A carry is walked, not counted.
+        assertNull(weight("30 sec of farmer's carry", listOf(logged("8 x farmer's carry", 40, listOf(8)))))
+        // A kettlebell's 26 is "as listed" at its own twelve reps, not a dumbbell further down.
+        val bell = listOf(Logged(LocalDate.of(2026, 3, 2), exercise("12 x kettlebell swing"), Load(26, 1), 12..12, listOf(12, 12)))
+        assertEquals(26, weight("36 sec of kettlebell swing", bell)?.held)
+        assertNull(weight("45 sec of kettlebell swing", bell)!!.held)
         // Too short to count reps in, or nothing logged for the lift: no number.
         assertNull(weight("5 sec of bicep curls", curls))
         assertNull(weight("30 sec of bicep curls", emptyList()))
