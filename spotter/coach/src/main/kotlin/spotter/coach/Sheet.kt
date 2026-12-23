@@ -236,7 +236,7 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
 
         /**
          * A timed set of a lift only ever logged by its reps: an estimate (madCode, 2026-12-21),
-         * from about how many reps the time holds at [SECONDS_A_REP]. "30 sec of bicep curls"
+         * from about how many reps the time holds at [SECONDS_A_REP]. "1 min of bicep curls"
          * is about ten, so it starts at the curl's weight for ten. The sums stop at twelve reps
          * (TRAINING.md, 5): past that it is the weight for twelve less a dumbbell for every
          * [REPS_A_STEP] reps more, and past [MOST_REPS] there is no number. A carry has no reps
@@ -282,7 +282,9 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
         private val riders = setOf("stand", "sit-up to stand") + harderRiders
         private val lowerBody = setOf("legs", "glutes", "hamstrings", "posterior chain", "calves", "inner thigh")
 
-        private const val SECONDS_A_REP = 3
+        // madCode's figure (2026-12-23): a rep in a timed block, with the set-up and the breath
+        // the clock also counts. People left alone take about three.
+        private const val SECONDS_A_REP = 6
         private const val MIN_REPS = 3
         private const val MAX_REPS = 12
         private const val REPS_A_STEP = 8
