@@ -236,7 +236,7 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
 
         /**
          * A timed set of a lift only ever logged by its reps: an estimate (madCode, 2026-12-21),
-         * from about how many reps the time holds at [SECONDS_A_REP]. "30 sec of bicep curls"
+         * from about how many reps the time holds at [SECONDS_A_REP]. "1 min of bicep curls"
          * is about ten, so it starts at the curl's weight for ten. The sums stop at twelve reps
          * (TRAINING.md, 5): past that it is the weight for twelve less a dumbbell for every
          * [REPS_A_STEP] reps more, and past [MOST_REPS] there is no number. A carry has no reps
@@ -253,7 +253,9 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             val made = withRowCount(combo(reading, reps..reps, log, scratch, rules), reading) as? Suggestion.Weight ?: return null
             // Held to what the basis was lifted at: an estimate takes no step up.
             val held = Progression.own(reading, log, rules).lastOrNull()?.load?.lb
-            var lb = if (held != null) minOf(made.load.lb, held) else made.load.lb
+            // What was held may be a kettlebell's 26: the row shows the dumbbell at or under it.
+            val capped = held != null && made.load.lb > held
+            var lb = if (capped) Rack.atMost(held!!.toDouble()) ?: held else made.load.lb
             val under = if (about > MAX_REPS) (about - MAX_REPS + REPS_A_STEP - 1) / REPS_A_STEP else 0
             repeat(under) { lb = Rack.down(lb) ?: return null }
             warnings += scratch
@@ -266,12 +268,16 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
             }your weight for $reps"
             // The sum's own reasons explain its number and promise its next step: they stay
             // only where that number is the one shown and no step is promised.
-            val same = lb == made.load.lb && !made.oneMore && made.test == null
+            val same = lb == made.load.lb && !made.oneMore && made.test == null && made.caution == null
             return made.copy(
                 load = made.load.copy(lb = lb), change = Change.EST, test = null, oneMore = false,
-                reasons = listOf(said) + if (same) made.reasons else emptyList(),
+                reasons = listOf(said) + when {
+                    same -> made.reasons
+                    capped && under == 0 -> listOf("held at what you last lifted: an estimate takes no step up")
+                    else -> emptyList()
+                },
                 // A kettlebell's own weight is "as listed" only at the number it stands behind.
-                held = made.held.takeIf { lb == made.load.lb },
+                held = if (capped && under == 0) held.takeIf { it != lb } else made.held.takeIf { lb == made.load.lb },
             )
         }
 
@@ -282,7 +288,9 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
         private val riders = setOf("stand", "sit-up to stand") + harderRiders
         private val lowerBody = setOf("legs", "glutes", "hamstrings", "posterior chain", "calves", "inner thigh")
 
-        private const val SECONDS_A_REP = 3
+        // madCode's figure (2026-12-23): a rep in a timed block, with the set-up and the breath
+        // the clock also counts. People left alone take about three.
+        private const val SECONDS_A_REP = 6
         private const val MIN_REPS = 3
         private const val MAX_REPS = 12
         private const val REPS_A_STEP = 8

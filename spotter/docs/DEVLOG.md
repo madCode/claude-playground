@@ -20,6 +20,21 @@ What each cycle shipped, what its review caught, and what got in the way. Newest
   backup folder, import your history file, and the hand checks.
 - **Not started:** step 7, the Garmin watch.
 
+## Wednesday 23 December 2026
+
+### A timed set counts six seconds a rep
+- **Why:** madCode: three seconds a rep "sound too low", then "Let's assume 6 seconds per
+  rep". Trials don't settle it: people left alone take about three seconds, prescribed
+  tempos run four to six, and a timed block's clock also counts the set-up and a breath.
+- **Shipped:** six. A minute is ten reps' weight, thirty seconds five. Fewer reps than the
+  lift was logged at never raise the number, so a short timed set usually shows what was
+  last lifted, and says it is held there. No number under 18 seconds or past about three
+  minutes.
+- **From the review:** a kettlebell's 26 came through that cap as a bare 26, not the
+  dumbbell under it; after a twinge the row kept a sum naming a heavier number. Both fixed.
+- **Left:** "2.5 min of …" isn't read as a time at all, which is the board reader's and
+  older than this.
+
 ## Monday 21 December 2026
 
 ### The drills of a themed week are read
