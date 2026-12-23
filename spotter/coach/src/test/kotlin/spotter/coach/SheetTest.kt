@@ -290,6 +290,11 @@ class SheetTest {
         val thirty = weight("30 sec of bicep curls", curls)!!
         assertEquals(Load(20, 2), thirty.load)
         assertEquals(Change.EST, thirty.change)
+        // Where the sum for fewer reps comes out heavier, the row says it is held back.
+        val twelve = listOf(logged("12 x bicep curl", 20, listOf(12, 12), target = 12..12))
+        val short = weight("18 sec of bicep curls", twelve)!!
+        assertEquals(Load(20, 2), short.load)
+        assertEquals(listOf("an estimate: 18 sec is about 3 reps, and this is your weight for 3", "held at what you last lifted: fewer reps don't raise an estimate"), short.reasons)
         // Ninety seconds is about fifteen: twelve reps' weight is 15 too, and one under is 12.
         val longer = weight("90 sec of bicep curls", curls)!!
         assertEquals(Load(12, 2), longer.load)
@@ -307,6 +312,15 @@ class SheetTest {
         val bell = listOf(Logged(LocalDate.of(2026, 3, 2), exercise("12 x kettlebell swing"), Load(26, 1), 12..12, listOf(12, 12)))
         assertEquals(26, weight("72 sec of kettlebell swing", bell)?.held)
         assertNull(weight("90 sec of kettlebell swing", bell)!!.held)
+        // Fewer reps than its twelve: still the dumbbell under the bell, and the bell "as listed".
+        assertEquals(Load(25, 1), weight("30 sec of kettlebell swing", bell)!!.load)
+        assertEquals(26, weight("30 sec of kettlebell swing", bell)!!.held)
+        // After a twinge the row keeps the warning and drops the sum that named a heavier number.
+        val sore = listOf(logged("12 x bicep curl", 20, listOf(12, 12), target = 12..12).copy(hurt = true))
+        val careful = row("30 sec of bicep curls", sore)
+        assertEquals(Load(20, 2), (careful.suggestion as Suggestion.Weight).load)
+        assertTrue(careful.suggestion.reasons.none { "25" in it })
+        assertTrue(careful.warnings.isNotEmpty())
         // Too short to count reps in, or nothing logged for the lift: no number.
         assertNull(weight("15 sec of bicep curls", curls))
         assertNull(weight("30 sec of bicep curls", emptyList()))
