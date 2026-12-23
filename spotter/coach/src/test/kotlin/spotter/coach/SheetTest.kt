@@ -294,7 +294,7 @@ class SheetTest {
         val twelve = listOf(logged("12 x bicep curl", 20, listOf(12, 12), target = 12..12))
         val short = weight("18 sec of bicep curls", twelve)!!
         assertEquals(Load(20, 2), short.load)
-        assertEquals(listOf("an estimate: 18 sec is about 3 reps, and this is your weight for 3", "held at what you last lifted: fewer reps don't raise an estimate"), short.reasons)
+        assertEquals(listOf("an estimate: 18 sec is about 3 reps, and this is your weight for 3", "held at what you last lifted: an estimate takes no step up"), short.reasons)
         // Ninety seconds is about fifteen: twelve reps' weight is 15 too, and one under is 12.
         val longer = weight("90 sec of bicep curls", curls)!!
         assertEquals(Load(12, 2), longer.load)

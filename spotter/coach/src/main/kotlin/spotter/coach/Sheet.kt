@@ -273,7 +273,7 @@ data class Sheet(val rows: List<SheetRow>, val borrowedFrom: String? = null) {
                 load = made.load.copy(lb = lb), change = Change.EST, test = null, oneMore = false,
                 reasons = listOf(said) + when {
                     same -> made.reasons
-                    capped && under == 0 -> listOf("held at what you last lifted: fewer reps don't raise an estimate")
+                    capped && under == 0 -> listOf("held at what you last lifted: an estimate takes no step up")
                     else -> emptyList()
                 },
                 // A kettlebell's own weight is "as listed" only at the number it stands behind.
